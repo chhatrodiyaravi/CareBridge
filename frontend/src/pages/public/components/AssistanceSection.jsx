@@ -43,6 +43,7 @@ function AssistanceSection() {
                 </p>
                 <Link
                   to={`/auth/request-help?category=${category.requestCategory}`}
+                  aria-label={`Explore ${category.title} assistance`}
                   className="mt-5 inline-flex items-center gap-2 rounded-sm text-sm font-medium text-primary hover:text-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   Explore assistance
