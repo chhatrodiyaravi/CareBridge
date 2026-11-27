@@ -1,5 +1,11 @@
-import { lazy, Suspense } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { createElement, lazy, Suspense } from 'react'
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useSearchParams,
+} from 'react-router-dom'
 import AppLayout from '../layouts/AppLayout.jsx'
 import LoadingSpinner from '../components/ui/LoadingSpinner.jsx'
 import AdminPlaceholderPage from '../pages/admin/AdminPlaceholderPage.jsx'
@@ -8,11 +14,70 @@ import AboutPage from '../pages/public/AboutPage.jsx'
 import HomePage from '../pages/public/HomePage.jsx'
 import HowItWorksPage from '../pages/public/HowItWorksPage.jsx'
 import ServicesPage from '../pages/public/ServicesPage.jsx'
-import UserPlaceholderPage from '../pages/user/UserPlaceholderPage.jsx'
 import VolunteerPlaceholderPage from '../pages/volunteer/VolunteerPlaceholderPage.jsx'
 import NotFoundPage from '../pages/NotFoundPage.jsx'
 
+const UserDashboardLayout = lazy(
+  () => import('../components/user-dashboard/UserDashboardLayout.jsx'),
+)
+const UserDashboardPage = lazy(
+  () => import('../pages/user/UserDashboardPage.jsx'),
+)
+const UserServicesPage = lazy(() => import('../pages/user/UserServicesPage.jsx'))
+const CreateRequestPage = lazy(
+  () => import('../pages/user/CreateRequestPage.jsx'),
+)
+const UserRequestsPage = lazy(() => import('../pages/user/UserRequestsPage.jsx'))
+const UserRequestDetailPage = lazy(
+  () => import('../pages/user/UserRequestDetailPage.jsx'),
+)
+const UserNotificationsPage = lazy(
+  () => import('../pages/user/UserNotificationsPage.jsx'),
+)
+const UserProfilePage = lazy(() => import('../pages/user/UserProfilePage.jsx'))
+
 const ContactPage = lazy(() => import('../pages/public/ContactPage.jsx'))
+const AdminLoginPage = lazy(() => import('../pages/auth/AdminLoginPage.jsx'))
+const ForgotPasswordPage = lazy(
+  () => import('../pages/auth/ForgotPasswordPage.jsx'),
+)
+const LoginPage = lazy(() => import('../pages/auth/LoginPage.jsx'))
+const RegistrationRolePage = lazy(
+  () => import('../pages/auth/RegistrationRolePage.jsx'),
+)
+const UserRegistrationPage = lazy(
+  () => import('../pages/auth/UserRegistrationPage.jsx'),
+)
+const VolunteerRegistrationPage = lazy(
+  () => import('../pages/auth/VolunteerRegistrationPage.jsx'),
+)
+
+function AsyncPage({ component, label }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-[50vh] items-center justify-center">
+          <LoadingSpinner label={label} size="lg" />
+        </div>
+      }
+    >
+      {createElement(component)}
+    </Suspense>
+  )
+}
+
+function LegacyRegistrationRedirect() {
+  const [searchParams] = useSearchParams()
+  const role = searchParams.get('role')
+  const destination =
+    role === 'volunteer'
+      ? '/register/volunteer'
+      : role === 'user'
+        ? '/register/user'
+        : '/register'
+
+  return <Navigate replace to={destination} />
+}
 
 function AppRoutes() {
   return (
@@ -25,20 +90,120 @@ function AppRoutes() {
           <Route path="how-it-works" element={<HowItWorksPage />} />
           <Route
             path="contact"
-            element={
-              <Suspense
-                fallback={
-                  <div className="flex min-h-[50vh] items-center justify-center">
-                    <LoadingSpinner label="Loading contact page" size="lg" />
-                  </div>
-                }
-              >
-                <ContactPage />
-              </Suspense>
-            }
+            element={<AsyncPage component={ContactPage} label="Loading contact page" />}
+          />
+          <Route
+            path="login"
+            element={<AsyncPage component={LoginPage} label="Loading login page" />}
+          />
+          <Route
+            path="register"
+            element={<AsyncPage component={RegistrationRolePage} label="Loading registration options" />}
+          />
+          <Route
+            path="register/user"
+            element={<AsyncPage component={UserRegistrationPage} label="Loading user registration" />}
+          />
+          <Route
+            path="register/volunteer"
+            element={<AsyncPage component={VolunteerRegistrationPage} label="Loading volunteer registration" />}
+          />
+          <Route
+            path="forgot-password"
+            element={<AsyncPage component={ForgotPasswordPage} label="Loading password recovery" />}
+          />
+          <Route
+            path="admin/login"
+            element={<AsyncPage component={AdminLoginPage} label="Loading admin login" />}
+          />
+          <Route
+            path="auth/login"
+            element={<Navigate replace to="/login" />}
+          />
+          <Route
+            path="auth/request-help"
+            element={<Navigate replace to="/register/user" />}
+          />
+          <Route
+            path="auth/register"
+            element={<LegacyRegistrationRedirect />}
           />
           <Route path="auth/*" element={<AuthPlaceholderPage />} />
-          <Route path="user/*" element={<UserPlaceholderPage />} />
+          <Route
+            path="user"
+            element={
+              <AsyncPage
+                component={UserDashboardLayout}
+                label="Loading user dashboard"
+              />
+            }
+          >
+            <Route index element={<Navigate replace to="/user/dashboard" />} />
+            <Route
+              path="dashboard"
+              element={
+                <AsyncPage
+                  component={UserDashboardPage}
+                  label="Loading dashboard overview"
+                />
+              }
+            />
+            <Route
+              path="services"
+              element={
+                <AsyncPage
+                  component={UserServicesPage}
+                  label="Loading assistance categories"
+                />
+              }
+            />
+            <Route
+              path="requests"
+              element={
+                <AsyncPage
+                  component={UserRequestsPage}
+                  label="Loading your requests"
+                />
+              }
+            />
+            <Route
+              path="requests/new"
+              element={
+                <AsyncPage
+                  component={CreateRequestPage}
+                  label="Loading request form"
+                />
+              }
+            />
+            <Route
+              path="requests/:requestId"
+              element={
+                <AsyncPage
+                  component={UserRequestDetailPage}
+                  label="Loading request details"
+                />
+              }
+            />
+            <Route
+              path="notifications"
+              element={
+                <AsyncPage
+                  component={UserNotificationsPage}
+                  label="Loading notifications"
+                />
+              }
+            />
+            <Route
+              path="profile"
+              element={
+                <AsyncPage
+                  component={UserProfilePage}
+                  label="Loading profile"
+                />
+              }
+            />
+            <Route path="*" element={<Navigate replace to="/user/dashboard" />} />
+          </Route>
           <Route path="volunteer/*" element={<VolunteerPlaceholderPage />} />
           <Route path="admin/*" element={<AdminPlaceholderPage />} />
           <Route path="*" element={<NotFoundPage />} />
