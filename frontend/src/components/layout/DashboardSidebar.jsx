@@ -5,6 +5,7 @@ function DashboardSidebar({
   items = [],
   brandHref = '/',
   footer,
+  onNavigate,
   className = '',
 }) {
   return (
@@ -39,6 +40,7 @@ function DashboardSidebar({
                       : 'text-secondary-text hover:bg-background hover:text-main-text',
                   ].join(' ')
                 }
+                onClick={onNavigate}
               >
                 {Icon && <Icon size={18} aria-hidden="true" />}
                 <span>{label}</span>

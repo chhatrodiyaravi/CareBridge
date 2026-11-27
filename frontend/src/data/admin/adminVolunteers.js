@@ -1,0 +1,96 @@
+import { services } from '../servicesPageData.js'
+
+const categories = services.map((service) => service.title)
+
+export const adminVolunteers = [
+  {
+    id: 'VOL-2001',
+    fullName: 'Anaya Shah',
+    email: 'anaya.shah@example.test',
+    phone: '+91 90000 20001',
+    city: 'Pune',
+    categories: [categories[0], categories[2], categories[4]],
+    availability: 'Weekends',
+    introduction:
+      'I like helping neighbors with errands and practical everyday needs.',
+    registrationDate: '2026-02-14',
+    status: 'Active',
+    completedTasks: 18,
+    activeTasks: 2,
+  },
+  {
+    id: 'VOL-2002',
+    fullName: 'Arjun Rao',
+    email: 'arjun.rao@example.test',
+    phone: '+91 90000 20002',
+    city: 'Mumbai',
+    categories: [categories[1], categories[2]],
+    availability: 'Weekdays',
+    introduction:
+      'Available to support local transportation and medicine pickup requests.',
+    registrationDate: '2026-03-22',
+    status: 'Active',
+    completedTasks: 24,
+    activeTasks: 3,
+  },
+  {
+    id: 'VOL-2003',
+    fullName: 'Kavya Menon',
+    email: 'kavya.menon@example.test',
+    phone: '+91 90000 20003',
+    city: 'Nashik',
+    categories: [categories[0], categories[3]],
+    availability: 'Flexible',
+    introduction:
+      'Happy to offer friendly support with groceries and simple daily tasks.',
+    registrationDate: '2026-04-09',
+    status: 'Active',
+    completedTasks: 11,
+    activeTasks: 1,
+  },
+  {
+    id: 'VOL-2004',
+    fullName: 'Ishaan Patil',
+    email: 'ishaan.patil@example.test',
+    phone: '+91 90000 20004',
+    city: 'Nagpur',
+    categories: [categories[4], categories[5]],
+    availability: 'Weekends',
+    introduction:
+      'Interested in helping with community events and senior support.',
+    registrationDate: '2026-05-30',
+    status: 'Suspended',
+    completedTasks: 7,
+    activeTasks: 0,
+  },
+  {
+    id: 'VOL-2005',
+    fullName: 'Sana Kapoor',
+    email: 'sana.kapoor@example.test',
+    phone: '+91 90000 20005',
+    city: 'Thane',
+    categories: [categories[1], categories[5]],
+    availability: 'Weekdays',
+    introduction:
+      'I can help with short local trips and other practical community tasks.',
+    registrationDate: '2026-07-16',
+    status: 'Active',
+    completedTasks: 15,
+    activeTasks: 2,
+  },
+  {
+    id: 'VOL-2006',
+    fullName: 'Kabir Shah',
+    email: 'kabir.shah@example.test',
+    phone: '+91 90000 20006',
+    city: 'Pune',
+    categories: [categories[0], categories[3], categories[5]],
+    availability: 'Flexible',
+    introduction:
+      'I enjoy supporting neighbors and making community projects easier.',
+    registrationDate: '2026-09-03',
+    status: 'Active',
+    completedTasks: 9,
+    activeTasks: 1,
+  },
+]

@@ -8,13 +8,11 @@ import {
 } from 'react-router-dom'
 import AppLayout from '../layouts/AppLayout.jsx'
 import LoadingSpinner from '../components/ui/LoadingSpinner.jsx'
-import AdminPlaceholderPage from '../pages/admin/AdminPlaceholderPage.jsx'
 import AuthPlaceholderPage from '../pages/auth/AuthPlaceholderPage.jsx'
 import AboutPage from '../pages/public/AboutPage.jsx'
 import HomePage from '../pages/public/HomePage.jsx'
 import HowItWorksPage from '../pages/public/HowItWorksPage.jsx'
 import ServicesPage from '../pages/public/ServicesPage.jsx'
-import VolunteerPlaceholderPage from '../pages/volunteer/VolunteerPlaceholderPage.jsx'
 import NotFoundPage from '../pages/NotFoundPage.jsx'
 
 const UserDashboardLayout = lazy(
@@ -35,6 +33,63 @@ const UserNotificationsPage = lazy(
   () => import('../pages/user/UserNotificationsPage.jsx'),
 )
 const UserProfilePage = lazy(() => import('../pages/user/UserProfilePage.jsx'))
+
+const VolunteerDashboardLayout = lazy(
+  () => import('../components/volunteer-dashboard/VolunteerDashboardLayout.jsx'),
+)
+const VolunteerDashboardPage = lazy(
+  () => import('../pages/volunteer/VolunteerDashboardPage.jsx'),
+)
+const VolunteerRequestsPage = lazy(
+  () => import('../pages/volunteer/VolunteerRequestsPage.jsx'),
+)
+const VolunteerRequestDetailPage = lazy(
+  () => import('../pages/volunteer/VolunteerRequestDetailPage.jsx'),
+)
+const VolunteerTasksPage = lazy(
+  () => import('../pages/volunteer/VolunteerTasksPage.jsx'),
+)
+const VolunteerTaskDetailPage = lazy(
+  () => import('../pages/volunteer/VolunteerTaskDetailPage.jsx'),
+)
+const VolunteerNotificationsPage = lazy(
+  () => import('../pages/volunteer/VolunteerNotificationsPage.jsx'),
+)
+const VolunteerProfilePage = lazy(
+  () => import('../pages/volunteer/VolunteerProfilePage.jsx'),
+)
+
+const AdminDashboardLayout = lazy(
+  () => import('../components/admin-dashboard/AdminDashboardLayout.jsx'),
+)
+const AdminDashboardPage = lazy(
+  () => import('../pages/admin/AdminDashboardPage.jsx'),
+)
+const AdminUsersPage = lazy(() => import('../pages/admin/AdminUsersPage.jsx'))
+const AdminUserDetailPage = lazy(
+  () => import('../pages/admin/AdminUserDetailPage.jsx'),
+)
+const AdminVolunteersPage = lazy(
+  () => import('../pages/admin/AdminVolunteersPage.jsx'),
+)
+const AdminVolunteerDetailPage = lazy(
+  () => import('../pages/admin/AdminVolunteerDetailPage.jsx'),
+)
+const AdminRequestsPage = lazy(
+  () => import('../pages/admin/AdminRequestsPage.jsx'),
+)
+const AdminRequestDetailPage = lazy(
+  () => import('../pages/admin/AdminRequestDetailPage.jsx'),
+)
+const AdminReportsPage = lazy(
+  () => import('../pages/admin/AdminReportsPage.jsx'),
+)
+const AdminActivityPage = lazy(
+  () => import('../pages/admin/AdminActivityPage.jsx'),
+)
+const AdminProfilePage = lazy(
+  () => import('../pages/admin/AdminProfilePage.jsx'),
+)
 
 const ContactPage = lazy(() => import('../pages/public/ContactPage.jsx'))
 const AdminLoginPage = lazy(() => import('../pages/auth/AdminLoginPage.jsx'))
@@ -204,8 +259,192 @@ function AppRoutes() {
             />
             <Route path="*" element={<Navigate replace to="/user/dashboard" />} />
           </Route>
-          <Route path="volunteer/*" element={<VolunteerPlaceholderPage />} />
-          <Route path="admin/*" element={<AdminPlaceholderPage />} />
+          <Route
+            path="volunteer"
+            element={
+              <AsyncPage
+                component={VolunteerDashboardLayout}
+                label="Loading volunteer dashboard"
+              />
+            }
+          >
+            <Route
+              index
+              element={<Navigate replace to="/volunteer/dashboard" />}
+            />
+            <Route
+              path="dashboard"
+              element={
+                <AsyncPage
+                  component={VolunteerDashboardPage}
+                  label="Loading dashboard overview"
+                />
+              }
+            />
+            <Route
+              path="requests"
+              element={
+                <AsyncPage
+                  component={VolunteerRequestsPage}
+                  label="Loading available requests"
+                />
+              }
+            />
+            <Route
+              path="requests/:id"
+              element={
+                <AsyncPage
+                  component={VolunteerRequestDetailPage}
+                  label="Loading request details"
+                />
+              }
+            />
+            <Route
+              path="my-tasks"
+              element={
+                <AsyncPage
+                  component={VolunteerTasksPage}
+                  label="Loading your tasks"
+                />
+              }
+            />
+            <Route
+              path="my-tasks/:id"
+              element={
+                <AsyncPage
+                  component={VolunteerTaskDetailPage}
+                  label="Loading task details"
+                />
+              }
+            />
+            <Route
+              path="notifications"
+              element={
+                <AsyncPage
+                  component={VolunteerNotificationsPage}
+                  label="Loading notifications"
+                />
+              }
+            />
+            <Route
+              path="profile"
+              element={
+                <AsyncPage
+                  component={VolunteerProfilePage}
+                  label="Loading volunteer profile"
+                />
+              }
+            />
+            <Route
+              path="*"
+              element={<Navigate replace to="/volunteer/dashboard" />}
+            />
+          </Route>
+          <Route
+            path="admin"
+            element={
+              <AsyncPage
+                component={AdminDashboardLayout}
+                label="Loading admin dashboard"
+              />
+            }
+          >
+            <Route
+              index
+              element={<Navigate replace to="/admin/dashboard" />}
+            />
+            <Route
+              path="dashboard"
+              element={
+                <AsyncPage
+                  component={AdminDashboardPage}
+                  label="Loading platform overview"
+                />
+              }
+            />
+            <Route
+              path="users"
+              element={
+                <AsyncPage component={AdminUsersPage} label="Loading users" />
+              }
+            />
+            <Route
+              path="users/:id"
+              element={
+                <AsyncPage
+                  component={AdminUserDetailPage}
+                  label="Loading user details"
+                />
+              }
+            />
+            <Route
+              path="volunteers"
+              element={
+                <AsyncPage
+                  component={AdminVolunteersPage}
+                  label="Loading volunteers"
+                />
+              }
+            />
+            <Route
+              path="volunteers/:id"
+              element={
+                <AsyncPage
+                  component={AdminVolunteerDetailPage}
+                  label="Loading volunteer details"
+                />
+              }
+            />
+            <Route
+              path="requests"
+              element={
+                <AsyncPage
+                  component={AdminRequestsPage}
+                  label="Loading assistance requests"
+                />
+              }
+            />
+            <Route
+              path="requests/:id"
+              element={
+                <AsyncPage
+                  component={AdminRequestDetailPage}
+                  label="Loading request details"
+                />
+              }
+            />
+            <Route
+              path="reports"
+              element={
+                <AsyncPage
+                  component={AdminReportsPage}
+                  label="Loading reports"
+                />
+              }
+            />
+            <Route
+              path="activity"
+              element={
+                <AsyncPage
+                  component={AdminActivityPage}
+                  label="Loading activity logs"
+                />
+              }
+            />
+            <Route
+              path="profile"
+              element={
+                <AsyncPage
+                  component={AdminProfilePage}
+                  label="Loading admin profile"
+                />
+              }
+            />
+            <Route
+              path="*"
+              element={<Navigate replace to="/admin/dashboard" />}
+            />
+          </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
