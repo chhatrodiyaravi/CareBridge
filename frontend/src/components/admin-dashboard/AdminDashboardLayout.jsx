@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import { Outlet, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { AdminDemoProvider } from '../../context/AdminDemoContext.jsx'
+import { useDemoSession } from '../../context/DemoSessionContext.jsx'
 import Button from '../ui/Button.jsx'
 import Modal from '../ui/Modal.jsx'
 import AdminHeader from './AdminHeader.jsx'
@@ -12,6 +12,7 @@ function AdminDashboardFrame() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false)
   const navigate = useNavigate()
+  const { signOut } = useDemoSession()
 
   useEffect(() => {
     if (!mobileMenuOpen) {
@@ -30,8 +31,9 @@ function AdminDashboardFrame() {
 
   function confirmLogout() {
     setLogoutDialogOpen(false)
+    signOut()
     toast('Demo session ended. No sign-out request was sent.')
-    navigate('/admin/login')
+    navigate('/admin/login', { replace: true })
   }
 
   return (
@@ -100,11 +102,7 @@ function AdminDashboardFrame() {
 }
 
 function AdminDashboardLayout() {
-  return (
-    <AdminDemoProvider>
-      <AdminDashboardFrame />
-    </AdminDemoProvider>
-  )
+  return <AdminDashboardFrame />
 }
 
 export default AdminDashboardLayout

@@ -193,6 +193,10 @@ function AdminRequestDetailPage() {
                   <dd className="mt-1 text-sm font-medium text-main-text">{requester.phone}</dd>
                 </div>
               </dl>
+            ) : request.requesterName ? (
+              <p className="mt-3 text-sm text-secondary-text">
+                {request.requesterName} · Demo requester profile
+              </p>
             ) : (
               <p className="mt-3 text-sm text-secondary-text">
                 No requester profile is linked to this sample request.

@@ -73,6 +73,7 @@ function AdminRequestsPage() {
       label: 'Requester',
       render: (request) =>
         users.find((user) => user.id === request.requesterId)?.fullName ??
+        request.requesterName ??
         'Unknown demo user',
     },
     {
@@ -80,7 +81,9 @@ function AdminRequestsPage() {
       label: 'Assigned Volunteer',
       render: (request) =>
         volunteers.find((volunteer) => volunteer.id === request.volunteerId)
-          ?.fullName ?? 'Unassigned',
+          ?.fullName ??
+        request.volunteer?.name ??
+        'Unassigned',
     },
     { key: 'category', label: 'Category' },
     { key: 'city', label: 'City' },

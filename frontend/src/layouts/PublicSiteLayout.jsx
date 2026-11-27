@@ -77,7 +77,7 @@ function PublicSiteLayout({ children }) {
           <>
             <Button
               as={Link}
-              to="/auth/login"
+              to="/login"
               variant="outline"
               size="sm"
               className="flex-1 sm:flex-none"
@@ -86,7 +86,7 @@ function PublicSiteLayout({ children }) {
             </Button>
             <Button
               as={Link}
-              to="/auth/register"
+              to="/register"
               size="sm"
               className="flex-1 sm:flex-none"
             >

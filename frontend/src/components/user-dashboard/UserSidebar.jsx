@@ -12,6 +12,7 @@ import toast from 'react-hot-toast'
 import DashboardSidebar from '../layout/DashboardSidebar.jsx'
 import Button from '../ui/Button.jsx'
 import { useUserDemo } from '../../context/UserDemoContext.jsx'
+import { useDemoSession } from '../../context/DemoSessionContext.jsx'
 
 const navigationItems = [
   { to: '/user/dashboard', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -25,10 +26,12 @@ const navigationItems = [
 function UserSidebar({ mobile = false, onNavigate }) {
   const navigate = useNavigate()
   const { profile } = useUserDemo()
+  const { signOut } = useDemoSession()
 
   function handleLogout() {
-    toast('Demo mode: no account is signed in.')
-    navigate('/login')
+    signOut()
+    toast('Demo session ended.')
+    navigate('/login?role=user', { replace: true })
     onNavigate?.()
   }
 

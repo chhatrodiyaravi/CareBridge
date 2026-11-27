@@ -9,6 +9,7 @@ import { userNotifications as initialNotifications } from '../data/user/userNoti
 import { userProfile as initialProfile } from '../data/user/userProfile.js'
 import { userRequests as initialRequests } from '../data/user/userRequests.js'
 import { userServiceCategories } from '../data/user/serviceCategories.js'
+import { useSharedRequests } from './SharedRequestContext.jsx'
 
 const UserDemoContext = createContext(null)
 
@@ -31,8 +32,17 @@ function createRequestId(requests) {
 
 export function UserDemoProvider({ children }) {
   const [profile, setProfile] = useState(initialProfile)
-  const [requests, setRequests] = useState(initialRequests)
+  const [localRequests, setLocalRequests] = useState(initialRequests)
   const [notifications, setNotifications] = useState(initialNotifications)
+  const {
+    requests: sharedRequests,
+    addRequest: addSharedRequest,
+    updateRequest: updateSharedRequest,
+  } = useSharedRequests()
+  const requests = useMemo(
+    () => [...sharedRequests, ...localRequests],
+    [sharedRequests, localRequests],
+  )
 
   const stats = useMemo(
     () => ({
@@ -81,9 +91,15 @@ export function UserDemoProvider({ children }) {
         acceptedDate: null,
         inProgressDate: null,
         completedDate: null,
+        requesterId: 'demo-user-ravi',
+        requesterName: profile.fullName,
+        area: formValues.city.trim(),
+        postedDate: requestDate,
+        hours: 0,
+        internalNotes: [],
       }
 
-      setRequests((currentRequests) => [newRequest, ...currentRequests])
+      addSharedRequest(newRequest)
       setNotifications((currentNotifications) => [
         {
           id: `notice-${requestId}`,
@@ -99,18 +115,35 @@ export function UserDemoProvider({ children }) {
 
       return newRequest
     },
-    [requests],
+    [addSharedRequest, profile.fullName, requests],
   )
 
-  const cancelRequest = useCallback((requestId) => {
-    setRequests((currentRequests) =>
-      currentRequests.map((request) =>
-        request.id === requestId && request.status === 'Pending'
+  const cancelRequest = useCallback(
+    (requestId) => {
+      const localRequest = localRequests.find(
+        (request) => request.id === requestId,
+      )
+      if (localRequest) {
+        if (localRequest.status !== 'Pending') {
+          return false
+        }
+        setLocalRequests((currentRequests) =>
+          currentRequests.map((request) =>
+            request.id === requestId
+              ? { ...request, status: 'Cancelled' }
+              : request,
+          ),
+        )
+        return true
+      }
+      return updateSharedRequest(requestId, (request) =>
+        request.status === 'Pending'
           ? { ...request, status: 'Cancelled' }
-          : request,
-      ),
-    )
-  }, [])
+          : null,
+      )
+    },
+    [localRequests, updateSharedRequest],
+  )
 
   const markNotificationRead = useCallback((notificationId) => {
     setNotifications((currentNotifications) =>

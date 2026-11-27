@@ -1,15 +1,18 @@
 import { useState } from 'react'
 import toast from 'react-hot-toast'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ShieldCheck } from 'lucide-react'
 import AuthLayout from '../../components/auth/AuthLayout.jsx'
 import PasswordInput from '../../components/auth/PasswordInput.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import Input from '../../components/ui/Input.jsx'
+import { useDemoSession } from '../../context/DemoSessionContext.jsx'
 import { isValidEmail } from '../../utils/authValidation.js'
 
 function AdminLoginPage() {
+  const navigate = useNavigate()
+  const { signIn } = useDemoSession()
   const [values, setValues] = useState({ email: '', password: '' })
   const [errors, setErrors] = useState({})
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -57,16 +60,17 @@ function AdminLoginPage() {
     }
 
     setIsSubmitting(true)
-    // This screen is a UI demo; it does not authenticate or authorize admins.
     await new Promise((resolve) => setTimeout(resolve, 400))
-    toast('Admin authentication is not connected. No sign-in occurred.')
+    signIn('admin')
+    toast.success('Admin demo session started. No real authentication occurred.')
     setIsSubmitting(false)
+    navigate('/admin/dashboard', { replace: true })
   }
 
   return (
     <AuthLayout
       imageUrl=""
-      visualDescription="This separate sign-in screen is a visual placeholder only. Admin credentials and security checks are not configured."
+      visualDescription="This demo sign-in does not verify credentials or provide real admin security."
       visualHeading="Platform administration"
       visualIcon={ShieldCheck}
     >
@@ -75,7 +79,7 @@ function AdminLoginPage() {
           Administrator Login
         </h1>
         <p className="mt-2 text-sm leading-6 text-secondary-text">
-          Sign-in is not connected to an authentication service.
+          Demo only. No credentials are verified or saved.
         </p>
       </div>
 

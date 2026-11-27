@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import { Outlet, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { VolunteerDemoProvider } from '../../context/VolunteerDemoContext.jsx'
+import { useDemoSession } from '../../context/DemoSessionContext.jsx'
 import Button from '../ui/Button.jsx'
 import Modal from '../ui/Modal.jsx'
 import VolunteerHeader from './VolunteerHeader.jsx'
@@ -12,6 +12,7 @@ function VolunteerDashboardFrame() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false)
   const navigate = useNavigate()
+  const { signOut } = useDemoSession()
 
   useEffect(() => {
     if (!mobileMenuOpen) {
@@ -30,8 +31,9 @@ function VolunteerDashboardFrame() {
 
   function confirmLogout() {
     setLogoutDialogOpen(false)
+    signOut()
     toast('Demo session ended.')
-    navigate('/')
+    navigate('/login?role=volunteer', { replace: true })
   }
 
   return (
@@ -100,11 +102,7 @@ function VolunteerDashboardFrame() {
 }
 
 function VolunteerDashboardLayout() {
-  return (
-    <VolunteerDemoProvider>
-      <VolunteerDashboardFrame />
-    </VolunteerDemoProvider>
-  )
+  return <VolunteerDashboardFrame />
 }
 
 export default VolunteerDashboardLayout

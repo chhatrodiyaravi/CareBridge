@@ -14,16 +14,25 @@ import { volunteerProfile as initialProfile } from '../data/volunteer/volunteerP
 import { volunteerNotifications as initialNotifications } from '../data/volunteer/volunteerNotifications.js'
 import { volunteerActivity as initialActivity } from '../data/volunteer/volunteerActivity.js'
 import { getTodayDateInputValue } from '../utils/dateFormatting.js'
+import { useSharedRequests } from './SharedRequestContext.jsx'
 
 const VolunteerDemoContext = createContext(null)
 const initialVolunteerRequests = [...initialRequests, ...initialVolunteerTasks]
 
 export function VolunteerDemoProvider({ children }) {
   const [profile, setProfile] = useState(initialProfile)
-  const [requests, setRequests] = useState(initialVolunteerRequests)
+  const [localRequests, setLocalRequests] = useState(initialVolunteerRequests)
   const requestsRef = useRef(initialVolunteerRequests)
   const [notifications, setNotifications] = useState(initialNotifications)
   const [activity, setActivity] = useState(initialActivity)
+  const {
+    requests: sharedRequests,
+    updateRequest: updateSharedRequest,
+  } = useSharedRequests()
+  const requests = useMemo(
+    () => [...sharedRequests, ...localRequests],
+    [sharedRequests, localRequests],
+  )
 
   const availableRequests = useMemo(
     () =>
@@ -64,24 +73,40 @@ export function VolunteerDemoProvider({ children }) {
 
   const acceptRequest = useCallback(
     (requestId) => {
-      const request = requestsRef.current.find((item) => item.id === requestId)
+      const request =
+        requestsRef.current.find((item) => item.id === requestId) ??
+        sharedRequests.find((item) => item.id === requestId)
       if (!request || request.status !== 'Pending' || request.volunteerId) {
         return false
       }
 
       const acceptedDate = getTodayDateInputValue()
-      const nextRequests = requestsRef.current.map((item) =>
-        item.id === requestId && item.status === 'Pending' && !item.volunteerId
+      const localRequest = requestsRef.current.some(
+        (item) => item.id === requestId,
+      )
+      const acceptedRequest = (item) =>
+        item.status === 'Pending' && !item.volunteerId
           ? {
               ...item,
               status: 'Accepted',
               volunteerId: profile.id,
               acceptedDate,
+              volunteer: {
+                name: profile.fullName,
+                contact: 'Contact details are not available in this demo.',
+                assignedDate: acceptedDate,
+              },
             }
-          : item,
-      )
-      requestsRef.current = nextRequests
-      setRequests(nextRequests)
+          : null
+      if (localRequest) {
+        const nextRequests = requestsRef.current.map((item) =>
+          item.id === requestId ? acceptedRequest(item) ?? item : item,
+        )
+        requestsRef.current = nextRequests
+        setLocalRequests(nextRequests)
+      } else if (!updateSharedRequest(requestId, acceptedRequest)) {
+        return false
+      }
       setNotifications((current) => [
         {
           id: `accepted-${requestId}`,
@@ -106,12 +131,14 @@ export function VolunteerDemoProvider({ children }) {
       ])
       return true
     },
-    [profile.id],
+    [profile.id, profile.fullName, sharedRequests, updateSharedRequest],
   )
 
   const startTask = useCallback(
     (requestId) => {
-      const task = requestsRef.current.find((item) => item.id === requestId)
+      const task =
+        requestsRef.current.find((item) => item.id === requestId) ??
+        sharedRequests.find((item) => item.id === requestId)
       if (
         !task ||
         task.volunteerId !== profile.id ||
@@ -121,13 +148,19 @@ export function VolunteerDemoProvider({ children }) {
       }
 
       const date = getTodayDateInputValue()
-      const nextRequests = requestsRef.current.map((item) =>
-        item.id === requestId && item.status === 'Accepted'
+      const start = (item) =>
+        item.status === 'Accepted'
           ? { ...item, status: 'In Progress', inProgressDate: date }
-          : item,
-      )
-      requestsRef.current = nextRequests
-      setRequests(nextRequests)
+          : null
+      if (requestsRef.current.some((item) => item.id === requestId)) {
+        const nextRequests = requestsRef.current.map((item) =>
+          item.id === requestId ? start(item) ?? item : item,
+        )
+        requestsRef.current = nextRequests
+        setLocalRequests(nextRequests)
+      } else if (!updateSharedRequest(requestId, start)) {
+        return false
+      }
       setActivity((current) => [
         {
           id: `started-${requestId}`,
@@ -140,12 +173,14 @@ export function VolunteerDemoProvider({ children }) {
       ])
       return true
     },
-    [profile.id],
+    [profile.id, sharedRequests, updateSharedRequest],
   )
 
   const completeTask = useCallback(
     (requestId) => {
-      const task = requestsRef.current.find((item) => item.id === requestId)
+      const task =
+        requestsRef.current.find((item) => item.id === requestId) ??
+        sharedRequests.find((item) => item.id === requestId)
       if (
         !task ||
         task.volunteerId !== profile.id ||
@@ -155,18 +190,24 @@ export function VolunteerDemoProvider({ children }) {
       }
 
       const date = getTodayDateInputValue()
-      const nextRequests = requestsRef.current.map((item) =>
-        item.id === requestId && item.status === 'In Progress'
+      const complete = (item) =>
+        item.status === 'In Progress'
           ? {
               ...item,
               status: 'Completed',
               completedDate: date,
               hours: item.hours || 3,
             }
-          : item,
-      )
-      requestsRef.current = nextRequests
-      setRequests(nextRequests)
+          : null
+      if (requestsRef.current.some((item) => item.id === requestId)) {
+        const nextRequests = requestsRef.current.map((item) =>
+          item.id === requestId ? complete(item) ?? item : item,
+        )
+        requestsRef.current = nextRequests
+        setLocalRequests(nextRequests)
+      } else if (!updateSharedRequest(requestId, complete)) {
+        return false
+      }
       setActivity((current) => [
         {
           id: `completed-${requestId}`,
@@ -191,7 +232,7 @@ export function VolunteerDemoProvider({ children }) {
       ])
       return true
     },
-    [profile.id],
+    [profile.id, sharedRequests, updateSharedRequest],
   )
 
   const markNotificationRead = useCallback((notificationId) => {

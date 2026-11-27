@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import { Outlet } from 'react-router-dom'
-import { UserDemoProvider } from '../../context/UserDemoContext.jsx'
 import UserHeader from './UserHeader.jsx'
 import UserSidebar from './UserSidebar.jsx'
 
@@ -70,11 +69,7 @@ function UserDashboardFrame() {
 }
 
 function UserDashboardLayout() {
-  return (
-    <UserDemoProvider>
-      <UserDashboardFrame />
-    </UserDemoProvider>
-  )
+  return <UserDashboardFrame />
 }
 
 export default UserDashboardLayout

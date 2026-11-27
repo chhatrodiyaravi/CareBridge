@@ -22,6 +22,7 @@ import {
   canTransitionRequest,
 } from '../utils/adminWorkflow.js'
 import { getTodayDateInputValue } from '../utils/dateFormatting.js'
+import { useSharedRequests } from './SharedRequestContext.jsx'
 
 const AdminDemoContext = createContext(null)
 const activeRequestStatuses = ['Accepted', 'In Progress']
@@ -54,8 +55,16 @@ export function AdminDemoProvider({ children }) {
   const usersRef = useRef(initialUsers)
   const [volunteers, setVolunteers] = useState(initialVolunteers)
   const volunteersRef = useRef(initialVolunteers)
-  const [requests, setRequests] = useState(initialRequests)
+  const [localRequests, setLocalRequests] = useState(initialRequests)
   const requestsRef = useRef(initialRequests)
+  const {
+    requests: sharedRequests,
+    updateRequest: updateSharedRequest,
+  } = useSharedRequests()
+  const requests = useMemo(
+    () => [...sharedRequests, ...localRequests],
+    [sharedRequests, localRequests],
+  )
   const [reports, setReports] = useState(initialReports)
   const reportsRef = useRef(initialReports)
   const [activities, setActivities] = useState(initialActivity)
@@ -131,7 +140,9 @@ export function AdminDemoProvider({ children }) {
 
   const updateRequestStatus = useCallback(
     (requestId, nextStatus, volunteerId = null) => {
-      const request = requestsRef.current.find((item) => item.id === requestId)
+      const request =
+        requestsRef.current.find((item) => item.id === requestId) ??
+        sharedRequests.find((item) => item.id === requestId)
       if (!request || !canTransitionRequest(request.status, nextStatus)) {
         return false
       }
@@ -148,12 +159,23 @@ export function AdminDemoProvider({ children }) {
       }
 
       const today = getTodayDateInputValue()
-      const nextRequests = requestsRef.current.map((item) =>
-        item.id === requestId
+      const update = (item) =>
+        canTransitionRequest(item.status, nextStatus)
           ? {
               ...item,
               status: nextStatus,
               volunteerId: nextVolunteerId,
+              volunteer:
+                nextStatus === 'Accepted'
+                  ? {
+                      name:
+                        volunteersRef.current.find(
+                          (item) => item.id === nextVolunteerId,
+                        )?.fullName ?? 'Assigned volunteer',
+                      contact: 'Contact details are not available in this demo.',
+                      assignedDate: item.acceptedDate || today,
+                    }
+                  : item.volunteer,
               acceptedDate:
                 nextStatus === 'Accepted'
                   ? item.acceptedDate || today
@@ -165,10 +187,16 @@ export function AdminDemoProvider({ children }) {
               completedDate:
                 nextStatus === 'Completed' ? today : item.completedDate,
             }
-          : item,
-      )
-      requestsRef.current = nextRequests
-      setRequests(nextRequests)
+          : null
+      if (requestsRef.current.some((item) => item.id === requestId)) {
+        const nextRequests = requestsRef.current.map((item) =>
+          item.id === requestId ? update(item) ?? item : item,
+        )
+        requestsRef.current = nextRequests
+        setLocalRequests(nextRequests)
+      } else if (!updateSharedRequest(requestId, update)) {
+        return false
+      }
       addActivity(
         `request-${nextStatus.toLowerCase().replaceAll(' ', '-')}`,
         `Request status changed to ${nextStatus}`,
@@ -177,7 +205,7 @@ export function AdminDemoProvider({ children }) {
       )
       return true
     },
-    [addActivity],
+    [addActivity, sharedRequests, updateSharedRequest, volunteersRef],
   )
 
   const cancelRequest = useCallback(
@@ -187,19 +215,27 @@ export function AdminDemoProvider({ children }) {
 
   const addRequestNote = useCallback(
     (requestId, text) => {
-      const request = requestsRef.current.find((item) => item.id === requestId)
+      const request =
+        requestsRef.current.find((item) => item.id === requestId) ??
+        sharedRequests.find((item) => item.id === requestId)
       const note = text.trim()
       if (!request || !note) {
         return false
       }
 
-      const nextRequests = requestsRef.current.map((item) =>
-        item.id === requestId
-          ? { ...item, internalNotes: [...item.internalNotes, note] }
-          : item,
-      )
-      requestsRef.current = nextRequests
-      setRequests(nextRequests)
+      const addNote = (item) => ({
+        ...item,
+        internalNotes: [...(item.internalNotes ?? []), note],
+      })
+      if (requestsRef.current.some((item) => item.id === requestId)) {
+        const nextRequests = requestsRef.current.map((item) =>
+          item.id === requestId ? addNote(item) : item,
+        )
+        requestsRef.current = nextRequests
+        setLocalRequests(nextRequests)
+      } else if (!updateSharedRequest(requestId, addNote)) {
+        return false
+      }
       addActivity(
         'request-note-added',
         'Internal request note added',
@@ -208,7 +244,7 @@ export function AdminDemoProvider({ children }) {
       )
       return true
     },
-    [addActivity],
+    [addActivity, sharedRequests, updateSharedRequest],
   )
 
   const updateReportStatus = useCallback(

@@ -1,22 +1,27 @@
 import { useState } from 'react'
 import toast from 'react-hot-toast'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import AuthLayout from '../../components/auth/AuthLayout.jsx'
 import PasswordInput from '../../components/auth/PasswordInput.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import Input from '../../components/ui/Input.jsx'
+import { useDemoSession } from '../../context/DemoSessionContext.jsx'
 import { isValidEmail } from '../../utils/authValidation.js'
 
 const initialValues = {
   email: '',
   password: '',
   role: 'user',
-  rememberMe: false,
 }
 
 function LoginPage() {
-  const [values, setValues] = useState(initialValues)
+  const [searchParams] = useSearchParams()
+  const { signIn } = useDemoSession()
+  const [values, setValues] = useState(() => ({
+    ...initialValues,
+    role: searchParams.get('role') === 'volunteer' ? 'volunteer' : 'user',
+  }))
   const [errors, setErrors] = useState({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const navigate = useNavigate()
@@ -72,9 +77,13 @@ function LoginPage() {
     setIsSubmitting(true)
     // Demo only: no credentials are checked or saved.
     await new Promise((resolve) => setTimeout(resolve, 450))
-    toast.success('Demo sign-in only. No real authentication occurred.')
+    signIn(values.role)
+    toast.success('Demo session started. No real authentication occurred.')
     setIsSubmitting(false)
-    navigate(values.role === 'volunteer' ? '/volunteer/dashboard' : '/user/dashboard')
+    navigate(
+      values.role === 'volunteer' ? '/volunteer/dashboard' : '/user/dashboard',
+      { replace: true },
+    )
   }
 
   return (
@@ -148,18 +157,7 @@ function LoginPage() {
           </div>
         </fieldset>
 
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-          <label className="inline-flex items-center gap-2 text-sm text-secondary-text">
-            <input
-              checked={values.rememberMe}
-              className="size-4 accent-primary"
-              disabled={isSubmitting}
-              name="rememberMe"
-              onChange={handleChange}
-              type="checkbox"
-            />
-            Remember me
-          </label>
+        <div className="mt-5 flex justify-end">
           <Link
             className="text-sm font-medium text-primary hover:text-primary-dark"
             to="/forgot-password"

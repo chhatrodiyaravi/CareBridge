@@ -4,16 +4,19 @@ import {
   Navigate,
   Route,
   Routes,
+  useLocation,
   useSearchParams,
 } from 'react-router-dom'
 import AppLayout from '../layouts/AppLayout.jsx'
 import LoadingSpinner from '../components/ui/LoadingSpinner.jsx'
-import AuthPlaceholderPage from '../pages/auth/AuthPlaceholderPage.jsx'
+import { DemoSessionProvider, useDemoSession } from '../context/DemoSessionContext.jsx'
 import AboutPage from '../pages/public/AboutPage.jsx'
 import HomePage from '../pages/public/HomePage.jsx'
 import HowItWorksPage from '../pages/public/HowItWorksPage.jsx'
 import ServicesPage from '../pages/public/ServicesPage.jsx'
 import NotFoundPage from '../pages/NotFoundPage.jsx'
+
+const DemoProviders = lazy(() => import('../context/DemoProviders.jsx'))
 
 const UserDashboardLayout = lazy(
   () => import('../components/user-dashboard/UserDashboardLayout.jsx'),
@@ -134,10 +137,29 @@ function LegacyRegistrationRedirect() {
   return <Navigate replace to={destination} />
 }
 
+function RequireRole({ role, loginTo, children }) {
+  const { role: currentRole } = useDemoSession()
+  const location = useLocation()
+
+  if (currentRole !== role) {
+    return <Navigate replace state={{ from: location.pathname }} to={loginTo} />
+  }
+  return children
+}
+
 function AppRoutes() {
   return (
     <BrowserRouter>
-      <Routes>
+      <DemoSessionProvider>
+        <Suspense
+          fallback={
+            <div className="flex min-h-screen items-center justify-center">
+              <LoadingSpinner label="Starting demo session" size="lg" />
+            </div>
+          }
+        >
+          <DemoProviders>
+            <Routes>
         <Route element={<AppLayout />}>
           <Route index element={<HomePage />} />
           <Route path="about" element={<AboutPage />} />
@@ -183,17 +205,26 @@ function AppRoutes() {
             path="auth/register"
             element={<LegacyRegistrationRedirect />}
           />
-          <Route path="auth/*" element={<AuthPlaceholderPage />} />
+          <Route
+            path="auth/*"
+            element={<NotFoundPage />}
+          />
           <Route
             path="user"
             element={
-              <AsyncPage
-                component={UserDashboardLayout}
-                label="Loading user dashboard"
-              />
+              <RequireRole role="user" loginTo="/login?role=user">
+                <AsyncPage
+                  component={UserDashboardLayout}
+                  label="Loading user dashboard"
+                />
+              </RequireRole>
             }
           >
             <Route index element={<Navigate replace to="/user/dashboard" />} />
+            <Route
+              path="request/new"
+              element={<Navigate replace to="/user/requests/new" />}
+            />
             <Route
               path="dashboard"
               element={
@@ -257,15 +288,17 @@ function AppRoutes() {
                 />
               }
             />
-            <Route path="*" element={<Navigate replace to="/user/dashboard" />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Route>
           <Route
             path="volunteer"
             element={
-              <AsyncPage
-                component={VolunteerDashboardLayout}
-                label="Loading volunteer dashboard"
-              />
+              <RequireRole role="volunteer" loginTo="/login?role=volunteer">
+                <AsyncPage
+                  component={VolunteerDashboardLayout}
+                  label="Loading volunteer dashboard"
+                />
+              </RequireRole>
             }
           >
             <Route
@@ -337,22 +370,21 @@ function AppRoutes() {
             />
             <Route
               path="*"
-              element={<Navigate replace to="/volunteer/dashboard" />}
+              element={<NotFoundPage />}
             />
           </Route>
           <Route
             path="admin"
             element={
-              <AsyncPage
-                component={AdminDashboardLayout}
-                label="Loading admin dashboard"
-              />
+              <RequireRole role="admin" loginTo="/admin/login">
+                <AsyncPage
+                  component={AdminDashboardLayout}
+                  label="Loading admin dashboard"
+                />
+              </RequireRole>
             }
           >
-            <Route
-              index
-              element={<Navigate replace to="/admin/dashboard" />}
-            />
+            <Route index element={<Navigate replace to="/admin/dashboard" />} />
             <Route
               path="dashboard"
               element={
@@ -442,12 +474,15 @@ function AppRoutes() {
             />
             <Route
               path="*"
-              element={<Navigate replace to="/admin/dashboard" />}
+              element={<NotFoundPage />}
             />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
-        </Route>
-      </Routes>
+                </Route>
+            </Routes>
+          </DemoProviders>
+        </Suspense>
+      </DemoSessionProvider>
     </BrowserRouter>
   )
 }
