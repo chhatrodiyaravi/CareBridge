@@ -1,3 +1,5 @@
+import { ArrowRight } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { contactInformation } from '../../../../data/contactPageData.js'
 import Reveal from '../../../../components/common/Reveal.jsx'
 import Card from '../../../../components/ui/Card.jsx'
@@ -10,11 +12,11 @@ function ContactInformationSection() {
         <Reveal>
           <SectionHeading
             className="mb-8"
-            description="These contact details are placeholders and will be confirmed later."
-            title="Let's Connect"
+            description="No verified public email, phone number, or office address is currently available."
+            title="Contact Options"
           />
         </Reveal>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {contactInformation.map((item, index) => {
             const Icon = item.icon
 
@@ -32,20 +34,35 @@ function ContactInformationSection() {
                   <h3 className="mt-4 text-lg font-semibold text-main-text">
                     {item.title}
                   </h3>
-                  <p className="mt-2 break-words font-medium text-primary-dark">
-                    {item.value}
-                  </p>
                   <p className="mt-2 text-sm leading-6 text-secondary-text">
                     {item.description}
                   </p>
+                  {item.to && (
+                    item.to.startsWith('#') ? (
+                      <a
+                        className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        href={item.to}
+                      >
+                        {item.action}
+                        <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                      </a>
+                    ) : (
+                      <Link
+                        className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        to={item.to}
+                      >
+                        {item.action}
+                        <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                      </Link>
+                    )
+                  )}
                 </Card>
               </Reveal>
             )
           })}
         </div>
         <p className="mt-5 text-sm text-secondary-text">
-          Placeholder information only. The email, phone number and location
-          are not verified contact channels.
+          No verified office location is available, so no map is shown.
         </p>
       </div>
     </section>

@@ -9,8 +9,11 @@ import AdminStatusBadge from '../../components/admin-dashboard/AdminStatusBadge.
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
+import Pagination from '../../components/ui/Pagination.jsx'
 import Select from '../../components/ui/Select.jsx'
 import SectionHeading from '../../components/ui/SectionHeading.jsx'
+
+const pageSize = 5
 
 function AdminUsersPage() {
   const { users } = useAdminDemo()
@@ -18,7 +21,7 @@ function AdminUsersPage() {
   const [city, setCity] = useState('')
   const [status, setStatus] = useState('')
   const [sortOrder, setSortOrder] = useState('newest')
-  const [visibleCount, setVisibleCount] = useState(5)
+  const [currentPage, setCurrentPage] = useState(1)
 
   const cities = useMemo(
     () => [...new Set(users.map((user) => user.city))].sort(),
@@ -46,6 +49,10 @@ function AdminUsersPage() {
           : first.registrationDate.localeCompare(second.registrationDate),
       )
   }, [city, search, sortOrder, status, users])
+  const paginatedUsers = filteredUsers.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize,
+  )
 
   const columns = [
     { key: 'id', label: 'User ID' },
@@ -90,7 +97,7 @@ function AdminUsersPage() {
     setCity('')
     setStatus('')
     setSortOrder('newest')
-    setVisibleCount(5)
+    setCurrentPage(1)
   }
 
   return (
@@ -112,7 +119,7 @@ function AdminUsersPage() {
               className="min-h-11 w-full rounded-control border border-border bg-white pl-9 pr-3 text-sm text-main-text placeholder:text-secondary-text focus:border-primary focus:outline-none"
               onChange={(event) => {
                 setSearch(event.target.value)
-                setVisibleCount(5)
+                setCurrentPage(1)
               }}
               placeholder="Name, email or user ID"
               type="search"
@@ -124,7 +131,7 @@ function AdminUsersPage() {
             label="City"
             onChange={(event) => {
               setCity(event.target.value)
-              setVisibleCount(5)
+              setCurrentPage(1)
             }}
             value={city}
           >
@@ -140,7 +147,7 @@ function AdminUsersPage() {
             label="Account Status"
             onChange={(event) => {
               setStatus(event.target.value)
-              setVisibleCount(5)
+              setCurrentPage(1)
             }}
             value={status}
           >
@@ -151,7 +158,10 @@ function AdminUsersPage() {
           <Select
             aria-label="Sort users by registration date"
             label="Sort by"
-            onChange={(event) => setSortOrder(event.target.value)}
+            onChange={(event) => {
+              setSortOrder(event.target.value)
+              setCurrentPage(1)
+            }}
             value={sortOrder}
           >
             <option value="newest">Newest registration</option>
@@ -172,18 +182,15 @@ function AdminUsersPage() {
           <AdminDataTable
             columns={columns}
             label="Registered users"
-            rows={filteredUsers.slice(0, visibleCount)}
+            rows={paginatedUsers}
           />
-          {filteredUsers.length > visibleCount && (
-            <div className="text-center">
-              <Button
-                onClick={() => setVisibleCount((count) => count + 5)}
-                variant="outline"
-              >
-                Load More Users
-              </Button>
-            </div>
-          )}
+          <Pagination
+            currentPage={currentPage}
+            itemLabel="users"
+            onPageChange={setCurrentPage}
+            pageSize={pageSize}
+            totalItems={filteredUsers.length}
+          />
         </>
       ) : (
         <EmptyState

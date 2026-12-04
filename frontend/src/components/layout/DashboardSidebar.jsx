@@ -1,5 +1,5 @@
-import { HeartHandshake } from 'lucide-react'
 import { Link, NavLink } from 'react-router-dom'
+import BrandLogo from '../ui/BrandLogo.jsx'
 
 function DashboardSidebar({
   items = [],
@@ -18,9 +18,7 @@ function DashboardSidebar({
           to={brandHref}
           className="inline-flex items-center gap-2.5 rounded-control text-main-text"
         >
-          <span className="inline-flex size-9 items-center justify-center rounded-control bg-soft-green text-primary">
-            <HeartHandshake size={19} aria-hidden="true" />
-          </span>
+          <BrandLogo size={36} />
           <span className="font-semibold tracking-tight">CareBridge</span>
         </Link>
       </div>
@@ -36,7 +34,7 @@ function DashboardSidebar({
                     'flex min-h-10 shrink-0 items-center gap-3 rounded-control px-3 py-2 text-sm font-medium transition-colors',
                     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
                     isActive
-                      ? 'bg-soft-green text-primary-dark'
+                      ? 'bg-primary/10 text-primary-dark shadow-sm'
                       : 'text-secondary-text hover:bg-background hover:text-main-text',
                   ].join(' ')
                 }

@@ -1,5 +1,7 @@
-import { CalendarDays, Clock3, MapPin } from 'lucide-react'
+import { createElement } from 'react'
+import { CalendarDays, Clock3, HandHeart, MapPin } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { services } from '../../data/servicesPageData.js'
 import { formatDate } from '../../utils/dateFormatting.js'
 import Button from '../ui/Button.jsx'
 import Card from '../ui/Card.jsx'
@@ -7,9 +9,17 @@ import VolunteerStatusBadge from './VolunteerStatusBadge.jsx'
 
 function VolunteerRequestCard({ request, compact = false }) {
   const requesterFirstName = request.requesterName.split(/\s+/)[0]
+  const categoryIcon =
+    services.find((category) => category.title === request.category)?.icon ??
+    HandHeart
 
   return (
-    <Card as="article" className="flex flex-col" padding="md">
+    <Card
+      as="article"
+      className="flex flex-col"
+      interactive
+      padding="md"
+    >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-medium text-secondary-text">{request.id}</p>
@@ -20,7 +30,11 @@ function VolunteerRequestCard({ request, compact = false }) {
         <VolunteerStatusBadge status={request.status} />
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
-        <span className="rounded-full bg-soft-green px-2.5 py-1 text-xs font-medium text-primary-dark">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-soft-green px-2.5 py-1 text-xs font-medium text-primary-dark">
+          {createElement(categoryIcon, {
+            'aria-hidden': true,
+            className: 'size-3.5',
+          })}
           {request.category}
         </span>
         <span className="text-xs text-secondary-text">

@@ -1,7 +1,6 @@
 import {
   HeartHandshake,
   Mail,
-  MapPin,
   MessageCircle,
   Phone,
   ShieldQuestion,
@@ -10,42 +9,56 @@ import {
 export const contactInformation = [
   {
     title: 'Email Support',
-    value: 'support@carebridge.example',
-    description: 'Send us your questions and general inquiries.',
+    description: 'No public support email address is currently listed.',
     icon: Mail,
   },
   {
     title: 'Phone Support',
-    value: '+91 XXXXX XXXXX',
-    description: 'Contact information will be updated later.',
+    description: 'No public support phone number is currently listed.',
     icon: Phone,
   },
   {
-    title: 'Office Location',
-    value: 'Location details coming soon.',
-    description: 'Our office information will be provided later.',
-    icon: MapPin,
+    title: 'General Inquiries',
+    description:
+      'The form below is a frontend demo and does not deliver messages.',
+    icon: MessageCircle,
+    to: '#contact-form',
+    action: 'View demo form',
+  },
+  {
+    title: 'Community Assistance',
+    description:
+      'Explore the assistance categories currently shown in CareBridge.',
+    icon: HeartHandshake,
+    to: '/services',
+    action: 'Explore services',
   },
 ]
 
 export const contactReasons = [
   {
-    title: 'Questions About Assistance',
+    title: 'Explore Assistance',
     description:
-      'Ask about the kinds of practical, everyday support CareBridge is designed to connect.',
+      'Review the practical assistance categories shown in the current demo.',
     icon: ShieldQuestion,
+    to: '/services',
+    action: 'View services',
   },
   {
-    title: 'Volunteer Support',
+    title: 'Understand the Request Flow',
     description:
-      'Get guidance about volunteering and supporting your local community.',
-    icon: HeartHandshake,
-  },
-  {
-    title: 'Suggestions and Feedback',
-    description:
-      'Share an idea or let us know how the CareBridge experience could improve.',
+      'See how a request moves through the user-side demo experience.',
     icon: MessageCircle,
+    to: '/how-it-works#requesting-help',
+    action: 'How it works',
+  },
+  {
+    title: 'Learn About Volunteering',
+    description:
+      'Explore the volunteer flow and demo task status options.',
+    icon: HeartHandshake,
+    to: '/how-it-works#volunteering',
+    action: 'Volunteer journey',
   },
 ]
 
@@ -53,30 +66,34 @@ export const contactFrequentlyAskedQuestions = [
   {
     question: 'How can I request assistance?',
     answer:
-      'CareBridge is intended to connect people with practical, non-emergency support. Visit the Services page to learn about assistance categories. Request availability and the process may depend on platform policies and local volunteer availability.',
+      'Use the Request Help option and choose the user registration path. This frontend demo does not create an account or send a request to a service; submitted demo requests stay in memory for the current session.',
   },
   {
     question: 'How can I become a volunteer?',
     answer:
-      'CareBridge is designed to welcome people who want to support their communities. Volunteer registration and participation details will depend on the platform’s published policies and availability.',
+      'Choose Become a Volunteer to open the volunteer registration form. It is demo-only and does not create a saved account or connect you with real tasks.',
   },
   {
-    question: 'How do I report a problem?',
+    question: 'What types of assistance does CareBridge provide?',
     answer:
-      'You can choose Technical Support in the contact form and describe the issue without including passwords or sensitive information. This form is a frontend demo and does not send or store submissions yet.',
+      'The interface lists grocery assistance, transportation, medicine pickup, daily-life assistance, elderly support, and other community help. The demo does not guarantee local volunteer availability.',
   },
   {
-    question: 'How can I share feedback?',
+    question: 'How can I report a problem?',
     answer:
-      'Choose Feedback in the subject list and tell us what you think. The current form is for demonstration only; feedback will not be delivered or saved until backend or email integration is added.',
+      'There is no connected in-app reporting channel in this demo, and the Contact form does not send or store submissions. For urgent safety concerns, contact appropriate local services.',
+  },
+  {
+    question: 'How can I contact CareBridge for general questions?',
+    answer:
+      'No public support email or phone number is listed. The Contact form can be used to preview field validation, but messages are not delivered or saved.',
   },
 ]
 
-export const contactSubjectOptions = [
+export const contactInquiryTypes = [
   'General Inquiry',
   'Request Assistance',
   'Volunteer Inquiry',
   'Technical Support',
-  'Feedback',
   'Other',
 ]

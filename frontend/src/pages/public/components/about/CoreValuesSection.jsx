@@ -1,9 +1,12 @@
 import { createElement } from 'react'
+import { useReducedMotion } from 'framer-motion'
 import { Card, SectionHeading } from '../../../../components/ui/index.js'
 import Reveal from '../../../../components/common/Reveal.jsx'
 import { coreValues } from '../../../../data/aboutPageData.js'
 
 function CoreValuesSection() {
+  const shouldReduceMotion = useReducedMotion()
+
   return (
     <section
       aria-labelledby="core-values-heading"
@@ -17,13 +20,13 @@ function CoreValuesSection() {
             description="The principles behind every connection CareBridge hopes to make."
           />
         </Reveal>
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {coreValues.map((value, index) => (
             <Reveal key={value.title} delay={index * 0.05}>
               <Card
                 as="article"
-                interactive
-                className="h-full transition-transform hover:-translate-y-0.5"
+                interactive={!shouldReduceMotion}
+                className="h-full"
               >
                 <span className="inline-flex size-11 items-center justify-center rounded-control bg-soft-green text-primary">
                   {createElement(value.icon, {

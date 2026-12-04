@@ -55,13 +55,21 @@ export const howItWorksSteps = [
   },
   {
     number: '02',
-    title: 'Connect With a Volunteer',
-    description: 'Find someone nearby who is willing and available to help.',
+    title: 'Find a Volunteer',
+    description:
+      'Connect with someone nearby who is willing and available to help.',
   },
   {
     number: '03',
-    title: 'Get Support',
-    description: 'Receive practical assistance from someone in your community.',
+    title: 'Volunteer Accepts',
+    description:
+      'A volunteer accepts the request and coordinates the next steps.',
+  },
+  {
+    number: '04',
+    title: 'Assistance Completed',
+    description:
+      'Receive practical support and close the loop on the request.',
   },
 ]
 

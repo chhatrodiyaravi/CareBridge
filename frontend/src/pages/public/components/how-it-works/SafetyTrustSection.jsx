@@ -53,6 +53,11 @@ function SafetyTrustSection() {
             </ul>
           </div>
         </Card>
+        <p className="mt-5 text-sm leading-6 text-secondary-text">
+          The Contact form is demo-only and does not send messages; there is no
+          dedicated in-app concern-reporting channel in this demo. For urgent
+          safety concerns, contact appropriate local services.
+        </p>
       </div>
     </section>
   )

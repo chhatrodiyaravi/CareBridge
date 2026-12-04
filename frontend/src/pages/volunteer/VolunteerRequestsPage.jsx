@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Search, SlidersHorizontal } from 'lucide-react'
+import { Search, SearchX, SlidersHorizontal } from 'lucide-react'
 import { useVolunteerDemo } from '../../context/VolunteerDemoContext.jsx'
 import { volunteerCategories } from '../../data/volunteer/volunteerProfile.js'
 import DashboardPageContent from '../../components/user-dashboard/DashboardPageContent.jsx'
@@ -7,8 +7,11 @@ import VolunteerRequestCard from '../../components/volunteer-dashboard/Volunteer
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
+import Pagination from '../../components/ui/Pagination.jsx'
 import Select from '../../components/ui/Select.jsx'
 import SectionHeading from '../../components/ui/SectionHeading.jsx'
+
+const pageSize = 5
 
 function VolunteerRequestsPage() {
   const { availableRequests } = useVolunteerDemo()
@@ -17,6 +20,7 @@ function VolunteerRequestsPage() {
   const [city, setCity] = useState('')
   const [preferredDate, setPreferredDate] = useState('')
   const [sortOrder, setSortOrder] = useState('newest')
+  const [currentPage, setCurrentPage] = useState(1)
 
   const cities = useMemo(
     () => [...new Set(availableRequests.map((request) => request.city))].sort(),
@@ -45,6 +49,10 @@ function VolunteerRequestsPage() {
           : first.postedDate.localeCompare(second.postedDate),
       )
   }, [availableRequests, category, city, preferredDate, search, sortOrder])
+  const paginatedRequests = filteredRequests.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize,
+  )
 
   function clearFilters() {
     setSearch('')
@@ -52,6 +60,7 @@ function VolunteerRequestsPage() {
     setCity('')
     setPreferredDate('')
     setSortOrder('newest')
+    setCurrentPage(1)
   }
 
   return (
@@ -78,7 +87,10 @@ function VolunteerRequestsPage() {
             <input
               aria-label="Search title or request ID"
               className="min-h-11 w-full rounded-control border border-border bg-white pl-9 pr-3 text-sm text-main-text placeholder:text-secondary-text focus:border-primary focus:outline-none"
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                setSearch(event.target.value)
+                setCurrentPage(1)
+              }}
               placeholder="Search title or ID"
               type="search"
               value={search}
@@ -87,7 +99,10 @@ function VolunteerRequestsPage() {
           <Select
             aria-label="Filter by category"
             label="Category"
-            onChange={(event) => setCategory(event.target.value)}
+            onChange={(event) => {
+              setCategory(event.target.value)
+              setCurrentPage(1)
+            }}
             value={category}
           >
             <option value="">All categories</option>
@@ -100,7 +115,10 @@ function VolunteerRequestsPage() {
           <Select
             aria-label="Filter by city"
             label="City"
-            onChange={(event) => setCity(event.target.value)}
+            onChange={(event) => {
+              setCity(event.target.value)
+              setCurrentPage(1)
+            }}
             value={city}
           >
             <option value="">All cities</option>
@@ -117,7 +135,10 @@ function VolunteerRequestsPage() {
             <input
               aria-label="Filter by preferred date"
               className="min-h-11 w-full rounded-control border border-border bg-white px-3 text-sm text-main-text focus:border-primary focus:outline-none"
-              onChange={(event) => setPreferredDate(event.target.value)}
+              onChange={(event) => {
+                setPreferredDate(event.target.value)
+                setCurrentPage(1)
+              }}
               type="date"
               value={preferredDate}
             />
@@ -125,7 +146,10 @@ function VolunteerRequestsPage() {
           <Select
             aria-label="Sort requests"
             label="Sort by"
-            onChange={(event) => setSortOrder(event.target.value)}
+            onChange={(event) => {
+              setSortOrder(event.target.value)
+              setCurrentPage(1)
+            }}
             value={sortOrder}
           >
             <option value="newest">Newest first</option>
@@ -143,13 +167,23 @@ function VolunteerRequestsPage() {
         </div>
       </Card>
       {filteredRequests.length > 0 ? (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {filteredRequests.map((request) => (
-            <VolunteerRequestCard key={request.id} request={request} />
-          ))}
-        </div>
+        <>
+          <div className="grid gap-4 lg:grid-cols-2">
+            {paginatedRequests.map((request) => (
+              <VolunteerRequestCard key={request.id} request={request} />
+            ))}
+          </div>
+          <Pagination
+            currentPage={currentPage}
+            itemLabel="requests"
+            onPageChange={setCurrentPage}
+            pageSize={pageSize}
+            totalItems={filteredRequests.length}
+          />
+        </>
       ) : (
         <EmptyState
+          icon={SearchX}
           action={
             <Button onClick={clearFilters} variant="outline">
               Clear Filters

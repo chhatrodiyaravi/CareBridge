@@ -4,7 +4,10 @@ import RequestTable from '../../components/user-dashboard/RequestTable.jsx'
 import { useUserDemo } from '../../context/UserDemoContext.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Input from '../../components/ui/Input.jsx'
+import Pagination from '../../components/ui/Pagination.jsx'
 import Select from '../../components/ui/Select.jsx'
+
+const pageSize = 5
 
 const statusOptions = [
   'All Statuses',
@@ -20,6 +23,7 @@ function UserRequestsPage() {
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('All Statuses')
   const [sortBy, setSortBy] = useState('newest')
+  const [currentPage, setCurrentPage] = useState(1)
 
   const filteredRequests = useMemo(() => {
     const query = search.trim().toLowerCase()
@@ -42,6 +46,10 @@ function UserRequestsPage() {
             : second.submissionDate.localeCompare(first.submissionDate),
       )
   }, [requests, search, sortBy, status])
+  const paginatedRequests = filteredRequests.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize,
+  )
 
   return (
     <DashboardPageContent>
@@ -49,14 +57,20 @@ function UserRequestsPage() {
         <Input
           aria-label="Search requests"
           label="Search"
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={(event) => {
+            setSearch(event.target.value)
+            setCurrentPage(1)
+          }}
           placeholder="ID, title or category"
           type="search"
           value={search}
         />
         <Select
           label="Status"
-          onChange={(event) => setStatus(event.target.value)}
+          onChange={(event) => {
+            setStatus(event.target.value)
+            setCurrentPage(1)
+          }}
           value={status}
         >
           {statusOptions.map((option) => (
@@ -67,7 +81,10 @@ function UserRequestsPage() {
         </Select>
         <Select
           label="Sort By"
-          onChange={(event) => setSortBy(event.target.value)}
+          onChange={(event) => {
+            setSortBy(event.target.value)
+            setCurrentPage(1)
+          }}
           value={sortBy}
         >
           <option value="newest">Newest first</option>
@@ -80,6 +97,7 @@ function UserRequestsPage() {
             setSearch('')
             setStatus('All Statuses')
             setSortBy('newest')
+            setCurrentPage(1)
           }}
           variant="outline"
         >
@@ -87,9 +105,17 @@ function UserRequestsPage() {
         </Button>
       </section>
       <div aria-live="polite" className="text-sm text-secondary-text">
-        Showing {filteredRequests.length} of {requests.length} requests
+        {filteredRequests.length} request
+        {filteredRequests.length === 1 ? '' : 's'} match your filters
       </div>
-      <RequestTable requests={filteredRequests} />
+      <RequestTable requests={paginatedRequests} />
+      <Pagination
+        currentPage={currentPage}
+        itemLabel="requests"
+        onPageChange={setCurrentPage}
+        pageSize={pageSize}
+        totalItems={filteredRequests.length}
+      />
     </DashboardPageContent>
   )
 }

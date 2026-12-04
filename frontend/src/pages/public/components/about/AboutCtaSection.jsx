@@ -11,8 +11,8 @@ function AboutCtaSection() {
           Be Part of Something Meaningful.
         </h2>
         <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-main-text/80">
-          Whether you need a helping hand or want to offer one, there is a
-          place for you in CareBridge.
+          Whether you need assistance or want to help someone, CareBridge
+          gives you a way to connect with your community.
         </p>
         <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
           <Button

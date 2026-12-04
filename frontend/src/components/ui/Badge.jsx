@@ -1,7 +1,7 @@
 const variantClasses = {
   neutral: 'bg-background text-secondary-text',
-  primary: 'bg-soft-green text-primary-dark',
-  success: 'bg-soft-green text-primary-dark',
+  primary: 'bg-primary/10 text-primary-dark',
+  success: 'bg-positive/10 text-positive',
   warning: 'bg-accent/20 text-main-text',
   danger: 'bg-red-50 text-red-800',
   outline: 'border border-border bg-white text-main-text',

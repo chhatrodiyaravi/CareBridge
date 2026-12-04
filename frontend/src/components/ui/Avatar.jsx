@@ -1,3 +1,5 @@
+import { useState } from 'react'
+
 const sizeClasses = {
   sm: 'size-8 text-xs',
   md: 'size-10 text-sm',
@@ -24,6 +26,7 @@ function Avatar({
   className = '',
   ...props
 }) {
+  const [failedSource, setFailedSource] = useState('')
   const classes = [
     'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-soft-green font-semibold text-primary-dark',
     sizeClasses[size],
@@ -32,13 +35,15 @@ function Avatar({
     .filter(Boolean)
     .join(' ')
 
-  if (src) {
+  if (src && failedSource !== src) {
     return (
       <img
         {...props}
         src={src}
         alt={alt ?? (name ? `${name} avatar` : 'User avatar')}
         loading="lazy"
+        decoding="async"
+        onError={() => setFailedSource(src)}
         className={classes}
       />
     )

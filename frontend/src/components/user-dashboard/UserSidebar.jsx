@@ -15,12 +15,12 @@ import { useUserDemo } from '../../context/UserDemoContext.jsx'
 import { useDemoSession } from '../../context/DemoSessionContext.jsx'
 
 const navigationItems = [
-  { to: '/user/dashboard', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/user/dashboard', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/user/services', label: 'Browse Services', icon: Compass },
-  { to: '/user/requests/new', label: 'Request Assistance', icon: Plus },
+  { to: '/user/requests/new', label: 'Request Help', icon: Plus },
   { to: '/user/requests', label: 'My Requests', icon: ClipboardList, end: true },
   { to: '/user/notifications', label: 'Notifications', icon: Bell },
-  { to: '/user/profile', label: 'My Profile', icon: UserRound },
+  { to: '/user/profile', label: 'Profile', icon: UserRound },
 ]
 
 function UserSidebar({ mobile = false, onNavigate }) {
@@ -42,7 +42,7 @@ function UserSidebar({ mobile = false, onNavigate }) {
       variant="outline"
     >
       <LogOut aria-hidden="true" className="h-4 w-4" />
-      Exit Demo
+      Log out
     </Button>
   )
 

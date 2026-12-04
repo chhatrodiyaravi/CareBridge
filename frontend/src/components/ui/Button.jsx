@@ -1,10 +1,14 @@
 import LoadingSpinner from './LoadingSpinner.jsx'
 
 const variantClasses = {
-  primary: 'bg-primary text-white hover:bg-primary-dark',
-  secondary: 'bg-soft-green text-primary-dark hover:bg-soft-green/80',
-  outline: 'border border-border bg-white text-main-text hover:bg-background',
-  danger: 'bg-red-700 text-white hover:bg-red-800',
+  primary:
+    'bg-primary text-white shadow-sm hover:-translate-y-0.5 hover:bg-primary-dark hover:shadow-md active:translate-y-0',
+  secondary:
+    'bg-soft-green text-secondary hover:-translate-y-0.5 hover:bg-soft-green/80 active:translate-y-0',
+  outline:
+    'border border-border bg-white text-main-text shadow-sm hover:-translate-y-0.5 hover:bg-background hover:shadow-md active:translate-y-0',
+  danger:
+    'bg-red-700 text-white shadow-sm hover:-translate-y-0.5 hover:bg-red-800 hover:shadow-md active:translate-y-0',
 }
 
 const sizeClasses = {
@@ -28,7 +32,7 @@ function Button({
   const Component = as
   const isButton = as === 'button'
   const classes = [
-    'inline-flex items-center justify-center gap-2 rounded-control font-medium transition-colors duration-150',
+    'inline-flex items-center justify-center gap-2 rounded-control font-medium transition duration-200 ease-out',
     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
     'disabled:pointer-events-none disabled:opacity-60',
     variantClasses[variant],

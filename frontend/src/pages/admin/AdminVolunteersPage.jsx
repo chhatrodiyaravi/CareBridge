@@ -9,8 +9,11 @@ import AdminStatusBadge from '../../components/admin-dashboard/AdminStatusBadge.
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
+import Pagination from '../../components/ui/Pagination.jsx'
 import Select from '../../components/ui/Select.jsx'
 import SectionHeading from '../../components/ui/SectionHeading.jsx'
+
+const pageSize = 5
 
 function AdminVolunteersPage() {
   const { volunteers } = useAdminDemo()
@@ -19,6 +22,7 @@ function AdminVolunteersPage() {
   const [status, setStatus] = useState('')
   const [category, setCategory] = useState('')
   const [sortOrder, setSortOrder] = useState('newest')
+  const [currentPage, setCurrentPage] = useState(1)
 
   const cities = useMemo(
     () => [...new Set(volunteers.map((volunteer) => volunteer.city))].sort(),
@@ -52,6 +56,10 @@ function AdminVolunteersPage() {
           : first.registrationDate.localeCompare(second.registrationDate),
       )
   }, [category, city, search, sortOrder, status, volunteers])
+  const paginatedVolunteers = filteredVolunteers.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize,
+  )
 
   const columns = [
     { key: 'id', label: 'Volunteer ID' },
@@ -107,6 +115,7 @@ function AdminVolunteersPage() {
     setStatus('')
     setCategory('')
     setSortOrder('newest')
+    setCurrentPage(1)
   }
 
   return (
@@ -128,7 +137,10 @@ function AdminVolunteersPage() {
             <input
               aria-label="Search volunteers by name, email or ID"
               className="min-h-11 w-full rounded-control border border-border bg-white pl-9 pr-3 text-sm text-main-text placeholder:text-secondary-text focus:border-primary focus:outline-none"
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                setSearch(event.target.value)
+                setCurrentPage(1)
+              }}
               placeholder="Name, email or volunteer ID"
               type="search"
               value={search}
@@ -137,7 +149,10 @@ function AdminVolunteersPage() {
           <Select
             aria-label="Filter volunteers by city"
             label="City"
-            onChange={(event) => setCity(event.target.value)}
+            onChange={(event) => {
+              setCity(event.target.value)
+              setCurrentPage(1)
+            }}
             value={city}
           >
             <option value="">All cities</option>
@@ -150,7 +165,10 @@ function AdminVolunteersPage() {
           <Select
             aria-label="Filter volunteers by status"
             label="Volunteer Status"
-            onChange={(event) => setStatus(event.target.value)}
+            onChange={(event) => {
+              setStatus(event.target.value)
+              setCurrentPage(1)
+            }}
             value={status}
           >
             <option value="">All statuses</option>
@@ -160,7 +178,10 @@ function AdminVolunteersPage() {
           <Select
             aria-label="Filter volunteers by assistance category"
             label="Category"
-            onChange={(event) => setCategory(event.target.value)}
+            onChange={(event) => {
+              setCategory(event.target.value)
+              setCurrentPage(1)
+            }}
             value={category}
           >
             <option value="">All categories</option>
@@ -181,7 +202,10 @@ function AdminVolunteersPage() {
               aria-label="Sort volunteers by registration date"
               className="min-h-9 w-auto"
               label=""
-              onChange={(event) => setSortOrder(event.target.value)}
+              onChange={(event) => {
+                setSortOrder(event.target.value)
+                setCurrentPage(1)
+              }}
               value={sortOrder}
             >
               <option value="newest">Newest first</option>
@@ -194,11 +218,20 @@ function AdminVolunteersPage() {
         </div>
       </Card>
       {filteredVolunteers.length > 0 ? (
-        <AdminDataTable
-          columns={columns}
-          label="Registered volunteers"
-          rows={filteredVolunteers}
-        />
+        <>
+          <AdminDataTable
+            columns={columns}
+            label="Registered volunteers"
+            rows={paginatedVolunteers}
+          />
+          <Pagination
+            currentPage={currentPage}
+            itemLabel="volunteers"
+            onPageChange={setCurrentPage}
+            pageSize={pageSize}
+            totalItems={filteredVolunteers.length}
+          />
+        </>
       ) : (
         <EmptyState
           action={

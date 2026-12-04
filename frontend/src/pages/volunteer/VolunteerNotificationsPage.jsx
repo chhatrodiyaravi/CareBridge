@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { CheckCheck } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useVolunteerDemo } from '../../context/VolunteerDemoContext.jsx'
@@ -5,8 +6,12 @@ import DashboardPageContent from '../../components/user-dashboard/DashboardPageC
 import VolunteerNotificationCard from '../../components/volunteer-dashboard/VolunteerNotificationCard.jsx'
 import Button from '../../components/ui/Button.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
+import Pagination from '../../components/ui/Pagination.jsx'
+
+const pageSize = 5
 
 function VolunteerNotificationsPage() {
+  const [currentPage, setCurrentPage] = useState(1)
   const {
     notifications,
     unreadNotificationCount,
@@ -15,6 +20,10 @@ function VolunteerNotificationsPage() {
   } = useVolunteerDemo()
   const orderedNotifications = [...notifications].sort((first, second) =>
     second.createdAt.localeCompare(first.createdAt),
+  )
+  const paginatedNotifications = orderedNotifications.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize,
   )
 
   function handleMarkRead(id) {
@@ -43,15 +52,24 @@ function VolunteerNotificationsPage() {
         )}
       </div>
       {orderedNotifications.length > 0 ? (
-        <div className="space-y-3">
-          {orderedNotifications.map((notification) => (
-            <VolunteerNotificationCard
-              key={notification.id}
-              notification={notification}
-              onMarkRead={handleMarkRead}
-            />
-          ))}
-        </div>
+        <>
+          <div className="space-y-3">
+            {paginatedNotifications.map((notification) => (
+              <VolunteerNotificationCard
+                key={notification.id}
+                notification={notification}
+                onMarkRead={handleMarkRead}
+              />
+            ))}
+          </div>
+          <Pagination
+            currentPage={currentPage}
+            itemLabel="notifications"
+            onPageChange={setCurrentPage}
+            pageSize={pageSize}
+            totalItems={orderedNotifications.length}
+          />
+        </>
       ) : (
         <EmptyState
           description="Updates about your volunteer activity will appear here."

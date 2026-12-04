@@ -13,7 +13,7 @@ function JourneyChoiceSection() {
         <Reveal>
           <SectionHeading
             className="mb-8"
-            description="Choose the path that fits what you need today. You can get support or offer your time to someone nearby."
+            description="Explore the user or volunteer flow. These are frontend demonstrations; no real requests or assignments are sent."
             title="Two Ways to Use CareBridge"
           />
         </Reveal>

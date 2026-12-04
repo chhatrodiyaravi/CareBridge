@@ -1,11 +1,16 @@
 import {
   CarFront,
+  CheckCircle2,
+  ClipboardList,
   HandHeart,
   HeartHandshake,
+  MessageCircle,
   Pill,
+  Search,
   ShoppingBasket,
   Users,
 } from 'lucide-react'
+import { imageAssets } from './imageAssets.js'
 
 export const services = [
   {
@@ -15,6 +20,8 @@ export const services = [
       'Get help with grocery shopping and essential household purchases.',
     requestCategory: 'groceries',
     icon: ShoppingBasket,
+    image: imageAssets.services.categories.groceries,
+    imageAlt: 'Volunteers passing boxes of food supplies to community members',
   },
   {
     id: 'transportation',
@@ -23,6 +30,8 @@ export const services = [
       'Find support for essential local travel and appointments.',
     requestCategory: 'transportation',
     icon: CarFront,
+    image: imageAssets.services.categories.transportation,
+    imageAlt: 'Older adults walking together outdoors',
   },
   {
     id: 'medicine-pickup',
@@ -31,6 +40,8 @@ export const services = [
       'Get help collecting essential medicines from nearby pharmacies.',
     requestCategory: 'medicine',
     icon: Pill,
+    image: imageAssets.services.categories.medicine,
+    imageAlt: 'Healthcare professional using a phone beside a stethoscope',
   },
   {
     id: 'daily-life-support',
@@ -39,6 +50,8 @@ export const services = [
       'Receive support with simple everyday activities and errands.',
     requestCategory: 'daily-life',
     icon: HandHeart,
+    image: imageAssets.services.categories.dailyAssistance,
+    imageAlt: 'A person cleaning a window as part of everyday home upkeep',
   },
   {
     id: 'elderly-support',
@@ -47,6 +60,8 @@ export const services = [
       'Offer friendly assistance to elderly community members with everyday needs.',
     requestCategory: 'elderly-support',
     icon: HeartHandshake,
+    image: imageAssets.services.categories.elderlySupport,
+    imageAlt: 'An older adult receiving a vaccination from a healthcare worker',
   },
   {
     id: 'other-community-help',
@@ -55,25 +70,39 @@ export const services = [
       'Request other practical assistance that can make everyday life easier.',
     requestCategory: 'other',
     icon: Users,
+    image: imageAssets.services.categories.other,
+    imageAlt: 'Community volunteers joining hands before a group activity',
   },
 ]
 
 export const serviceSteps = [
   {
     number: '01',
-    title: 'Choose a Service',
-    description: 'Select the type of assistance you need.',
+    title: 'Request Help',
+    description:
+      'Choose a category and share the practical assistance you need.',
+    icon: ClipboardList,
   },
   {
     number: '02',
-    title: 'Submit a Request',
-    description: 'Provide the necessary details about your request.',
+    title: 'Find a Volunteer',
+    description:
+      'A volunteer can review your request and accept it if they can help.',
+    icon: Search,
   },
   {
     number: '03',
-    title: 'Connect With a Volunteer',
+    title: 'Get Connected',
     description:
-      'A suitable volunteer can accept and help with your request.',
+      'After acceptance, coordinate the practical details of the assistance.',
+    icon: MessageCircle,
+  },
+  {
+    number: '04',
+    title: 'Complete the Help',
+    description:
+      'The volunteer provides the agreed support and marks the task complete.',
+    icon: CheckCircle2,
   },
 ]
 

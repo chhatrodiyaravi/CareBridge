@@ -13,7 +13,7 @@ import Button from '../ui/Button.jsx'
 import { useAdminDemo } from '../../context/AdminDemoContext.jsx'
 
 const navigationItems = [
-  { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/admin/dashboard', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/admin/users', label: 'Manage Users', icon: Users },
   {
     to: '/admin/volunteers',

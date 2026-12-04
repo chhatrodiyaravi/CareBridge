@@ -1,21 +1,20 @@
 import {
+  Accessibility,
   Heart,
   HandHeart,
+  Handshake,
   Link2,
+  ClipboardCheck,
   ShieldCheck,
   UsersRound,
 } from 'lucide-react'
 
 export const coreValues = [
   {
-    title: 'Compassion',
-    description: 'Understanding people’s needs and responding with care.',
+    title: 'Kindness',
+    description:
+      'Responding to people’s needs with empathy, respect, and care.',
     icon: Heart,
-  },
-  {
-    title: 'Community',
-    description: 'Building meaningful local connections between neighbors.',
-    icon: UsersRound,
   },
   {
     title: 'Trust',
@@ -23,9 +22,26 @@ export const coreValues = [
     icon: ShieldCheck,
   },
   {
-    title: 'Kindness',
-    description: 'Encouraging people to support one another in everyday life.',
-    icon: HandHeart,
+    title: 'Community',
+    description: 'Building meaningful local connections between neighbors.',
+    icon: UsersRound,
+  },
+  {
+    title: 'Accessibility',
+    description: 'Making everyday assistance easier to find and request.',
+    icon: Accessibility,
+  },
+  {
+    title: 'Responsibility',
+    description:
+      'Encouraging thoughtful requests and dependable volunteer commitments.',
+    icon: ClipboardCheck,
+  },
+  {
+    title: 'Collaboration',
+    description:
+      'Bringing people together to offer and receive practical support.',
+    icon: Handshake,
   },
 ]
 

@@ -12,7 +12,7 @@ function DashboardHeader({
 }) {
   return (
     <header
-      className={`flex flex-col gap-4 border-b border-border bg-white px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8 ${className}`.trim()}
+      className={`flex flex-col gap-4 border-b border-border bg-white px-4 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8 ${className}`.trim()}
     >
       <div className="min-w-0">
         {breadcrumbs.length > 0 && (
@@ -47,11 +47,11 @@ function DashboardHeader({
             </ol>
           </nav>
         )}
-        <h1 className="text-xl font-semibold tracking-tight text-main-text sm:text-2xl">
+        <h1 className="text-2xl font-semibold leading-tight tracking-tight text-main-text sm:text-3xl">
           {title}
         </h1>
         {description && (
-          <p className="mt-1 text-sm text-secondary-text">{description}</p>
+          <p className="mt-1 text-sm leading-6 text-secondary-text">{description}</p>
         )}
       </div>
       {(actions || profile) && (

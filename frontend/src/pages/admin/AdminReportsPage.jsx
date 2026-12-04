@@ -12,15 +12,19 @@ import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import Modal from '../../components/ui/Modal.jsx'
+import Pagination from '../../components/ui/Pagination.jsx'
 import Select from '../../components/ui/Select.jsx'
 import SectionHeading from '../../components/ui/SectionHeading.jsx'
 import Textarea from '../../components/ui/Textarea.jsx'
+
+const pageSize = 5
 
 function AdminReportsPage() {
   const { reports, updateReportStatus, addReportNote } = useAdminDemo()
   const [search, setSearch] = useState('')
   const [priority, setPriority] = useState('')
   const [status, setStatus] = useState('')
+  const [currentPage, setCurrentPage] = useState(1)
   const [selectedReportId, setSelectedReportId] = useState(null)
   const [note, setNote] = useState('')
   const [confirmingResolve, setConfirmingResolve] = useState(false)
@@ -42,6 +46,10 @@ function AdminReportsPage() {
         second.reportDate.localeCompare(first.reportDate),
       )
   }, [priority, reports, search, status])
+  const paginatedReports = filteredReports.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize,
+  )
 
   const selectedReport = reports.find(
     (report) => report.id === selectedReportId,
@@ -59,6 +67,7 @@ function AdminReportsPage() {
       toast.error('That report status transition is not available.')
       return
     }
+    setCurrentPage(1)
     toast.success(`Report marked ${nextStatus.toLowerCase()}.`)
     setConfirmingResolve(false)
     if (nextStatus === 'Resolved') {
@@ -88,6 +97,7 @@ function AdminReportsPage() {
     setSearch('')
     setPriority('')
     setStatus('')
+    setCurrentPage(1)
   }
 
   return (
@@ -107,7 +117,10 @@ function AdminReportsPage() {
             <input
               aria-label="Search reports"
               className="min-h-11 w-full rounded-control border border-border bg-white pl-9 pr-3 text-sm text-main-text placeholder:text-secondary-text focus:border-primary focus:outline-none"
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                setSearch(event.target.value)
+                setCurrentPage(1)
+              }}
               placeholder="Report ID, reporter or details"
               type="search"
               value={search}
@@ -116,7 +129,10 @@ function AdminReportsPage() {
           <Select
             aria-label="Filter reports by priority"
             label="Priority"
-            onChange={(event) => setPriority(event.target.value)}
+            onChange={(event) => {
+              setPriority(event.target.value)
+              setCurrentPage(1)
+            }}
             value={priority}
           >
             <option value="">All priorities</option>
@@ -127,7 +143,10 @@ function AdminReportsPage() {
           <Select
             aria-label="Filter reports by status"
             label="Status"
-            onChange={(event) => setStatus(event.target.value)}
+            onChange={(event) => {
+              setStatus(event.target.value)
+              setCurrentPage(1)
+            }}
             value={status}
           >
             <option value="">All statuses</option>
@@ -147,52 +166,61 @@ function AdminReportsPage() {
         </div>
       </Card>
       {filteredReports.length ? (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {filteredReports.map((report) => (
-            <Card as="article" className="flex flex-col" key={report.id}>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="text-xs font-medium text-secondary-text">
-                    {report.id}
-                  </p>
-                  <h2 className="mt-1 text-lg font-semibold text-main-text">
-                    {report.category}
-                  </h2>
+        <>
+          <div className="grid gap-4 lg:grid-cols-2">
+            {paginatedReports.map((report) => (
+              <Card as="article" className="flex flex-col" key={report.id}>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-medium text-secondary-text">
+                      {report.id}
+                    </p>
+                    <h2 className="mt-1 text-lg font-semibold text-main-text">
+                      {report.category}
+                    </h2>
+                  </div>
+                  <AdminStatusBadge status={report.status} />
                 </div>
-                <AdminStatusBadge status={report.status} />
-              </div>
-              <p className="mt-3 flex-1 text-sm leading-6 text-secondary-text">
-                {report.description}
-              </p>
-              <div className="mt-4 flex flex-wrap items-center gap-2 text-sm text-secondary-text">
-                <span>Reported by {report.reportedBy}</span>
-                <span aria-hidden="true">·</span>
-                <span>{formatDateTime(report.reportDate)}</span>
-              </div>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <AdminPriorityBadge priority={report.priority} />
-                  {report.relatedRequestId && (
-                    <Link
-                      className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:text-primary-dark"
-                      to={`/admin/requests/${report.relatedRequestId}`}
-                    >
-                      {report.relatedRequestId}
-                      <ExternalLink aria-hidden="true" className="h-3 w-3" />
-                    </Link>
-                  )}
+                <p className="mt-3 flex-1 text-sm leading-6 text-secondary-text">
+                  {report.description}
+                </p>
+                <div className="mt-4 flex flex-wrap items-center gap-2 text-sm text-secondary-text">
+                  <span>Reported by {report.reportedBy}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{formatDateTime(report.reportDate)}</span>
                 </div>
-                <Button
-                  onClick={() => setSelectedReportId(report.id)}
-                  size="sm"
-                  variant="outline"
-                >
-                  View Details
-                </Button>
-              </div>
-            </Card>
-          ))}
-        </div>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <AdminPriorityBadge priority={report.priority} />
+                    {report.relatedRequestId && (
+                      <Link
+                        className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:text-primary-dark"
+                        to={`/admin/requests/${report.relatedRequestId}`}
+                      >
+                        {report.relatedRequestId}
+                        <ExternalLink aria-hidden="true" className="h-3 w-3" />
+                      </Link>
+                    )}
+                  </div>
+                  <Button
+                    onClick={() => setSelectedReportId(report.id)}
+                    size="sm"
+                    variant="outline"
+                  >
+                    View Details
+                  </Button>
+                </div>
+              </Card>
+            ))}
+          </div>
+          <Pagination
+            currentPage={currentPage}
+            itemLabel="reports"
+            onPageChange={setCurrentPage}
+            pageSize={pageSize}
+            totalItems={filteredReports.length}
+          />
+        </>
       ) : (
         <EmptyState
           action={

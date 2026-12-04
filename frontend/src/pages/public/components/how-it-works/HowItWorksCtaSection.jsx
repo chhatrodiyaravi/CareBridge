@@ -11,14 +11,15 @@ function HowItWorksCtaSection() {
           CAREBRIDGE COMMUNITY
         </p>
         <h2 className="mx-auto mt-3 max-w-2xl text-2xl font-semibold tracking-tight text-main-text sm:text-3xl">
-          Every Helping Hand Matters.
+          Be the Reason Someone Smiles Today
         </h2>
         <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-secondary-text sm:text-base">
-          Be part of a community where people support one another.
+          Join a community where people support each other through simple acts
+          of kindness.
         </p>
         <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
           <Button as={Link} to="/auth/request-help" size="lg">
-            Request Help
+            Get Help
             <ArrowRight aria-hidden="true" className="h-4 w-4" />
           </Button>
           <Button
@@ -27,7 +28,7 @@ function HowItWorksCtaSection() {
             size="lg"
             variant="outline"
           >
-            Join as Volunteer
+            Become a Volunteer
           </Button>
         </div>
       </Reveal>

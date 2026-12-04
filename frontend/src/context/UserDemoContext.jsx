@@ -51,8 +51,7 @@ export function UserDemoProvider({ children }) {
         (request) => request.status === 'Pending',
       ).length,
       acceptedRequests: requests.filter(
-        (request) =>
-          request.status === 'Accepted' || request.status === 'In Progress',
+        (request) => request.status === 'Accepted',
       ).length,
       completedRequests: requests.filter(
         (request) => request.status === 'Completed',

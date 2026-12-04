@@ -1,5 +1,6 @@
 import { createElement } from 'react'
 import { Eye, Target } from 'lucide-react'
+import { useReducedMotion } from 'framer-motion'
 import { Card, SectionHeading } from '../../../../components/ui/index.js'
 import Reveal from '../../../../components/common/Reveal.jsx'
 
@@ -7,18 +8,22 @@ const principles = [
   {
     title: 'Our Mission',
     description:
-      'To connect people in need with caring volunteers and make everyday assistance accessible to everyone.',
+      'To make everyday assistance more accessible by connecting people who need help with volunteers willing to support their community.',
     icon: Target,
+    image: '/assets/community-mission.svg',
   },
   {
     title: 'Our Vision',
     description:
-      'To build stronger communities where kindness, cooperation and mutual support become part of everyday life.',
+      'To build a connected and supportive community where people can easily offer and receive practical assistance.',
     icon: Eye,
+    image: '/assets/community-vision.svg',
   },
 ]
 
 function MissionVisionSection() {
+  const shouldReduceMotion = useReducedMotion()
+
   return (
     <section
       aria-labelledby="mission-vision-heading"
@@ -37,16 +42,27 @@ function MissionVisionSection() {
             <Reveal key={principle.title} delay={index * 0.07}>
               <Card
                 as="article"
-                interactive
-                className="h-full transition-transform hover:-translate-y-0.5"
+                interactive={!shouldReduceMotion}
+                className="h-full"
               >
-                <span className="inline-flex size-12 items-center justify-center rounded-control bg-soft-green text-primary">
-                  {createElement(principle.icon, {
-                    size: 23,
-                    'aria-hidden': true,
-                  })}
-                </span>
-                <h3 className="mt-5 text-xl font-semibold text-main-text">
+                <div className="flex items-start justify-between gap-4">
+                  <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-control bg-soft-green text-primary">
+                    {createElement(principle.icon, {
+                      size: 23,
+                      'aria-hidden': true,
+                    })}
+                  </span>
+                  <img
+                    alt=""
+                    aria-hidden="true"
+                    className="h-20 w-28 object-contain sm:h-24 sm:w-32"
+                    height="120"
+                    loading="lazy"
+                    src={principle.image}
+                    width="180"
+                  />
+                </div>
+                <h3 className="mt-4 text-xl font-semibold text-main-text">
                   {principle.title}
                 </h3>
                 <p className="mt-3 max-w-xl leading-7 text-secondary-text">

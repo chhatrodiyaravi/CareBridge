@@ -1,11 +1,8 @@
-import { ChevronRight } from 'lucide-react'
+import { ArrowDown, ChevronRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { ArrowRight } from 'lucide-react'
-import {
-  Badge,
-  Button,
-} from '../../../../components/ui/index.js'
+import { Badge, Button } from '../../../../components/ui/index.js'
 import Reveal from '../../../../components/common/Reveal.jsx'
+import { imageAssets } from '../../../../data/imageAssets.js'
 
 function ServicesHeroSection() {
   return (
@@ -39,30 +36,30 @@ function ServicesHeroSection() {
               id="services-hero-heading"
               className="mt-5 text-4xl font-semibold leading-tight tracking-tight text-main-text sm:text-5xl"
             >
-              A Little Help Can Make a Big Difference.
+              Support That Makes Everyday Life Easier
             </h1>
             <p className="mt-5 max-w-xl text-base leading-7 text-secondary-text sm:text-lg sm:leading-8">
-              From everyday errands to essential transportation, CareBridge
-              connects you with people who are ready to lend a helping hand.
+              From essential errands to transportation, CareBridge connects
+              people with volunteers who are ready to make a difference.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Button
-                as={Link}
-                to="/auth/request-help"
+                as="a"
+                href="#services"
                 size="lg"
                 className="w-full sm:w-auto"
               >
-                Request Help
-                <ArrowRight size={18} aria-hidden="true" />
+                Explore Our Services
+                <ArrowDown size={18} aria-hidden="true" />
               </Button>
               <Button
                 as={Link}
-                to="/auth/register?role=volunteer"
+                to="/auth/request-help"
                 variant="outline"
                 size="lg"
                 className="w-full sm:w-auto"
               >
-                Become a Volunteer
+                Request Help
               </Button>
             </div>
           </div>
@@ -75,10 +72,13 @@ function ServicesHeroSection() {
               className="absolute -bottom-5 -left-5 size-36 rounded-full bg-soft-green sm:size-48"
             />
             <img
-              src="https://images.unsplash.com/photo-1593113598332-cd288d649433?auto=format&fit=crop&w=1400&q=85"
-              alt="Community volunteers sharing practical support with neighbors"
-              className="relative aspect-[4/3] w-full rounded-panel object-cover shadow-card"
+              src={imageAssets.services.hero}
+              alt="A group of people walking together outdoors, representing community connection"
+              width="1200"
+              height="900"
+              className="community-photo relative aspect-[4/3] w-full rounded-panel object-cover shadow-card"
               fetchPriority="high"
+              decoding="async"
             />
           </div>
         </Reveal>

@@ -1,3 +1,5 @@
+import { ArrowRight } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { contactReasons } from '../../../../data/contactPageData.js'
 import Reveal from '../../../../components/common/Reveal.jsx'
 import Card from '../../../../components/ui/Card.jsx'
@@ -10,8 +12,8 @@ function WhyContactCareBridgeSection() {
         <Reveal>
           <SectionHeading
             className="mb-8"
-            description="Reach out about the support and ideas that help our community grow."
-            title="Why Contact CareBridge?"
+            description="The current demo has no connected support channel. These pages explain the assistance and volunteer flows."
+            title="Helpful Places to Start"
           />
         </Reveal>
         <div className="grid gap-4 md:grid-cols-3">
@@ -35,6 +37,13 @@ function WhyContactCareBridgeSection() {
                   <p className="mt-2 text-sm leading-6 text-secondary-text">
                     {reason.description}
                   </p>
+                  <Link
+                    className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    to={reason.to}
+                  >
+                    {reason.action}
+                    <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                  </Link>
                 </Card>
               </Reveal>
             )

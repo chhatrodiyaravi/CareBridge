@@ -74,7 +74,10 @@ function VolunteerDashboardFrame() {
         </div>
       )}
       <div className="min-w-0 flex-1">
-        <VolunteerHeader onMenuClick={() => setMobileMenuOpen(true)} />
+        <VolunteerHeader
+          onLogout={() => setLogoutDialogOpen(true)}
+          onMenuClick={() => setMobileMenuOpen(true)}
+        />
         <main className="min-h-[calc(100vh-7rem)]">
           <Outlet />
         </main>

@@ -4,83 +4,112 @@ import {
   Clock3,
   HandHeart,
   HeartHandshake,
-  ListChecks,
   MessageCircle,
   Search,
   ShieldCheck,
-  ShoppingBasket,
   UserPlus,
   UsersRound,
 } from 'lucide-react'
+import { imageAssets } from './imageAssets.js'
 
 export const userJourneys = [
   {
     title: 'I Need Help',
     description:
-      'Get connected with a volunteer who can support your everyday needs.',
+      'Explore the user request flow for practical, everyday assistance. This frontend demo does not send requests to a service.',
     icon: HandHeart,
     action: 'Request Assistance',
     to: '/auth/request-help',
     tone: 'requester',
     features: [
-      'Create an account.',
-      'Browse assistance categories.',
-      'Submit an assistance request.',
-      'Receive volunteer responses.',
-      'Track request progress.',
+      'Open the user registration path.',
+      'Explore the user dashboard in demo mode.',
+      'Submit a request kept in the current session.',
+      'View sample request statuses.',
     ],
   },
   {
     title: 'I Want to Help',
     description:
-      'Use your time and skills to support people in your community.',
+      'Explore the volunteer flow using demo requests. No real tasks are assigned.',
     icon: HeartHandshake,
     action: 'Become a Volunteer',
     to: '/auth/register?role=volunteer',
     tone: 'volunteer',
     features: [
-      'Create a volunteer account.',
-      'Complete your volunteer profile.',
-      'Browse available requests.',
-      'Accept suitable assistance tasks.',
-      'Update task progress.',
+      'Open the volunteer registration path.',
+      'Browse available demo requests.',
+      'Accept a suitable demo task.',
+      'Update task progress in the demo.',
     ],
+  },
+]
+
+export const overviewSteps = [
+  {
+    number: '01',
+    title: 'Choose an Account Type',
+    description:
+      'Select the user or volunteer registration path. Sign-ups are demo-only.',
+    icon: UserPlus,
+  },
+  {
+    number: '02',
+    title: 'Request or Offer Help',
+    description:
+      'Users can submit a request; volunteers can explore available demo requests.',
+    icon: ClipboardList,
+  },
+  {
+    number: '03',
+    title: 'Connect and Coordinate',
+    description:
+      'After acceptance, people can coordinate details outside this demo; built-in messaging is not available.',
+    icon: MessageCircle,
+  },
+  {
+    number: '04',
+    title: 'Complete the Assistance',
+    description:
+      'Volunteers can update task status in the demo; changes are not saved to a backend.',
+    icon: Check,
   },
 ]
 
 export const requestSteps = [
   {
     number: '01',
-    title: 'Create Your Account',
-    description: 'Register as someone requesting assistance.',
+    title: 'Register as a User',
+    description:
+      'Choose the user registration option. The current form does not create or save an account.',
     icon: UserPlus,
   },
   {
     number: '02',
-    title: 'Choose Assistance',
+    title: 'Log In to the Demo',
     description:
-      'Select grocery pickup, transportation, medicine pickup or another available category.',
-    icon: ShoppingBasket,
+      'Select the user role to open the demo dashboard; credentials are not verified.',
+    icon: UsersRound,
   },
   {
     number: '03',
     title: 'Submit Your Request',
     description:
-      'Provide a description, preferred date and other necessary information.',
+      'Choose a category and provide practical details, preferred timing and location. The request stays in memory for this session.',
     icon: ClipboardList,
   },
   {
     number: '04',
-    title: 'Connect With a Volunteer',
+    title: 'Review Status and Coordinate',
     description:
-      'An available volunteer can review and accept your request.',
-    icon: UsersRound,
+      'Review the in-memory status, then coordinate outside the demo if you have a way to contact each other.',
+    icon: MessageCircle,
   },
   {
     number: '05',
     title: 'Receive Assistance',
     description:
-      'Coordinate with the volunteer and receive the requested support.',
+      'After agreeing on the practical details, the volunteer can mark the task complete in the demo.',
     icon: HandHeart,
   },
 ]
@@ -88,35 +117,61 @@ export const requestSteps = [
 export const volunteerSteps = [
   {
     number: '01',
-    title: 'Join CareBridge',
-    description: 'Register using the volunteer role.',
+    title: 'Register as a Volunteer',
+    description:
+      'Choose the volunteer registration option. The demo form does not create or save an account.',
     icon: UserPlus,
   },
   {
     number: '02',
-    title: 'Complete Your Profile',
-    description: 'Add basic profile details and assistance preferences.',
+    title: 'Log In to the Demo',
+    description:
+      'Select the volunteer role to open the demo dashboard; credentials are not verified.',
     icon: ClipboardList,
   },
   {
     number: '03',
     title: 'Explore Requests',
-    description: 'Browse assistance requests available in your community.',
+    description:
+      'Browse the available demo requests and review their practical details.',
     icon: Search,
   },
   {
     number: '04',
     title: 'Accept a Task',
-    description:
-      'Choose a request that matches your availability and ability.',
+    description: 'Accept a demo request that fits your availability and ability.',
     icon: Check,
   },
   {
     number: '05',
     title: 'Complete the Assistance',
     description:
-      'Coordinate with the requester, provide help and update the task status.',
+      'Provide the agreed assistance and update its status in the demo; changes are not persisted.',
     icon: HeartHandshake,
+  },
+]
+
+export const assistanceExamples = [
+  {
+    title: 'Grocery pickup',
+    description:
+      'A request can describe essential groceries to collect and the preferred timing.',
+    image: imageAssets.services.categories.groceries,
+    imageAlt: 'Community members receiving boxes of food supplies',
+  },
+  {
+    title: 'Necessary transportation',
+    description:
+      'People can ask about practical local travel needs, subject to volunteer availability.',
+    image: imageAssets.services.categories.transportation,
+    imageAlt: 'Older adults walking together outdoors',
+  },
+  {
+    title: 'Everyday errands',
+    description:
+      'A clear request can explain a small practical task that would make the day easier.',
+    image: imageAssets.services.categories.dailyAssistance,
+    imageAlt: 'A person completing an everyday home task',
   },
 ]
 
@@ -154,18 +209,19 @@ export const safetyGuidelines = [
     icon: ClipboardList,
   },
   {
+    title: 'Set clear expectations',
+    description:
+      'Discuss task details, timing and boundaries clearly and respectfully.',
+    icon: MessageCircle,
+  },
+  {
     title: 'Choose tasks responsibly',
     description: 'Volunteers should accept only tasks they can complete.',
     icon: Check,
   },
   {
-    title: 'Communicate respectfully',
-    description: 'Treat requesters and volunteers with consideration.',
-    icon: MessageCircle,
-  },
-  {
-    title: 'Protect personal information',
-    description: 'Share only the details needed to coordinate assistance.',
+    title: 'Respect privacy and boundaries',
+    description: 'Share only necessary information and respect personal limits.',
     icon: ShieldCheck,
   },
   {
@@ -179,36 +235,36 @@ export const frequentlyAskedQuestions = [
   {
     question: 'What is CareBridge?',
     answer:
-      'CareBridge is a community assistance platform designed to connect people who need practical, everyday help with volunteers willing to offer support. It is not an emergency-response or medical-treatment service.',
+      'CareBridge is a community assistance platform designed to connect people who need practical, everyday help with volunteers willing to offer support. This frontend is a demo: account registration and requests are not connected to a backend. It is not an emergency-response or medical-treatment service.',
   },
   {
     question: 'Who can request assistance?',
     answer:
-      'People looking for practical, non-emergency support may be able to request help. Service availability, eligibility and supported locations will depend on the platform’s final policies and local volunteer availability.',
+      'The demo provides a user registration and request flow for practical assistance. Registration does not create a saved account, and a submitted request stays in memory for the current session rather than reaching a service.',
   },
   {
     question: 'How can I become a volunteer?',
     answer:
-      'Choose the volunteer registration option and provide the requested profile and assistance-preference details. The exact registration and verification process will follow the platform’s published policies.',
+      'Choose the volunteer registration option and complete the demo form. The form does not create a saved account, verify identity, or connect you with real tasks.',
   },
   {
-    question: 'Is there a fee to request assistance?',
+    question: 'What types of assistance can I request?',
     answer:
-      'Fee policies have not been confirmed. Please check the platform’s published terms before submitting a request; this page does not promise that assistance is free.',
+      'The interface lists grocery assistance, transportation, medicine pickup, daily-life assistance, elderly support, and other community help. This does not guarantee a volunteer is available for a particular request.',
   },
   {
-    question: 'Can I choose which tasks to accept?',
+    question: 'Can I track my assistance request?',
     answer:
-      'Volunteers should accept only tasks that fit their availability and ability. The final task selection workflow may depend on the platform’s policies and local availability.',
+      'The demo includes request-status views, but it does not provide live tracking. New request updates are held in memory and are not saved to a backend.',
   },
   {
-    question: 'What happens after a request is completed?',
+    question: 'Is CareBridge free to use?',
     answer:
-      'The request can be treated as complete once the agreed practical assistance has been provided. Any follow-up, confirmation or feedback process will depend on the platform’s eventual workflow.',
+      'A fee policy is not confirmed in the application, and this demo does not process payments. Do not assume a live service is free; check its published terms.',
   },
   {
-    question: 'Can I cancel an assistance request?',
+    question: 'How can I contact the CareBridge team?',
     answer:
-      'Cancellation rules and controls have not been confirmed yet. If plans change, communicate promptly with the volunteer and follow the platform’s published cancellation policy when available.',
+      'Public phone and email details are not currently listed. The Contact page form is a frontend demo and does not send or store messages, so it is not a connected support channel.',
   },
 ]

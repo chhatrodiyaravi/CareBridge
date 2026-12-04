@@ -9,6 +9,7 @@ import AdminStatusBadge from '../../components/admin-dashboard/AdminStatusBadge.
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
+import Pagination from '../../components/ui/Pagination.jsx'
 import Select from '../../components/ui/Select.jsx'
 import SectionHeading from '../../components/ui/SectionHeading.jsx'
 
@@ -19,6 +20,7 @@ const requestStatuses = [
   'Completed',
   'Cancelled',
 ]
+const pageSize = 5
 
 function AdminRequestsPage() {
   const { requests, users, volunteers } = useAdminDemo()
@@ -27,6 +29,7 @@ function AdminRequestsPage() {
   const [status, setStatus] = useState('')
   const [city, setCity] = useState('')
   const [sortOrder, setSortOrder] = useState('newest')
+  const [currentPage, setCurrentPage] = useState(1)
 
   const categories = useMemo(
     () => [...new Set(requests.map((request) => request.category))].sort(),
@@ -58,6 +61,10 @@ function AdminRequestsPage() {
           : first.submissionDate.localeCompare(second.submissionDate),
       )
   }, [category, city, requests, search, sortOrder, status])
+  const paginatedRequests = filteredRequests.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize,
+  )
 
   const columns = [
     { key: 'id', label: 'Request ID' },
@@ -124,6 +131,7 @@ function AdminRequestsPage() {
     setStatus('')
     setCity('')
     setSortOrder('newest')
+    setCurrentPage(1)
   }
 
   return (
@@ -143,7 +151,10 @@ function AdminRequestsPage() {
             <input
               aria-label="Search by request ID or title"
               className="min-h-11 w-full rounded-control border border-border bg-white pl-9 pr-3 text-sm text-main-text placeholder:text-secondary-text focus:border-primary focus:outline-none"
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                setSearch(event.target.value)
+                setCurrentPage(1)
+              }}
               placeholder="Request ID or title"
               type="search"
               value={search}
@@ -152,7 +163,10 @@ function AdminRequestsPage() {
           <Select
             aria-label="Filter requests by category"
             label="Category"
-            onChange={(event) => setCategory(event.target.value)}
+            onChange={(event) => {
+              setCategory(event.target.value)
+              setCurrentPage(1)
+            }}
             value={category}
           >
             <option value="">All categories</option>
@@ -165,7 +179,10 @@ function AdminRequestsPage() {
           <Select
             aria-label="Filter requests by status"
             label="Status"
-            onChange={(event) => setStatus(event.target.value)}
+            onChange={(event) => {
+              setStatus(event.target.value)
+              setCurrentPage(1)
+            }}
             value={status}
           >
             <option value="">All statuses</option>
@@ -178,7 +195,10 @@ function AdminRequestsPage() {
           <Select
             aria-label="Filter requests by city"
             label="City"
-            onChange={(event) => setCity(event.target.value)}
+            onChange={(event) => {
+              setCity(event.target.value)
+              setCurrentPage(1)
+            }}
             value={city}
           >
             <option value="">All cities</option>
@@ -199,7 +219,10 @@ function AdminRequestsPage() {
               aria-label="Sort requests by created date"
               className="min-h-9 w-auto"
               label=""
-              onChange={(event) => setSortOrder(event.target.value)}
+              onChange={(event) => {
+                setSortOrder(event.target.value)
+                setCurrentPage(1)
+              }}
               value={sortOrder}
             >
               <option value="newest">Newest first</option>
@@ -212,11 +235,20 @@ function AdminRequestsPage() {
         </div>
       </Card>
       {filteredRequests.length ? (
-        <AdminDataTable
-          columns={columns}
-          label="Assistance requests"
-          rows={filteredRequests}
-        />
+        <>
+          <AdminDataTable
+            columns={columns}
+            label="Assistance requests"
+            rows={paginatedRequests}
+          />
+          <Pagination
+            currentPage={currentPage}
+            itemLabel="requests"
+            onPageChange={setCurrentPage}
+            pageSize={pageSize}
+            totalItems={filteredRequests.length}
+          />
+        </>
       ) : (
         <EmptyState
           action={

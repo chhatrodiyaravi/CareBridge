@@ -16,8 +16,11 @@ import DashboardPageContent from '../../components/user-dashboard/DashboardPageC
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
+import Pagination from '../../components/ui/Pagination.jsx'
 import Select from '../../components/ui/Select.jsx'
 import SectionHeading from '../../components/ui/SectionHeading.jsx'
+
+const pageSize = 5
 
 const icons = {
   'user-registered': Users,
@@ -48,6 +51,7 @@ function AdminActivityPage() {
   const { activities } = useAdminDemo()
   const [search, setSearch] = useState('')
   const [type, setType] = useState('')
+  const [currentPage, setCurrentPage] = useState(1)
 
   const types = useMemo(
     () => [...new Set(activities.map((item) => item.type))].sort(),
@@ -64,10 +68,15 @@ function AdminActivityPage() {
       })
       .sort((first, second) => second.createdAt.localeCompare(first.createdAt))
   }, [activities, search, type])
+  const paginatedActivities = filteredActivities.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize,
+  )
 
   function clearFilters() {
     setSearch('')
     setType('')
+    setCurrentPage(1)
   }
 
   return (
@@ -87,7 +96,10 @@ function AdminActivityPage() {
             <input
               aria-label="Search activity"
               className="min-h-11 w-full rounded-control border border-border bg-white pl-9 pr-3 text-sm text-main-text placeholder:text-secondary-text focus:border-primary focus:outline-none"
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                setSearch(event.target.value)
+                setCurrentPage(1)
+              }}
               placeholder="Search title, details or related ID"
               type="search"
               value={search}
@@ -96,7 +108,10 @@ function AdminActivityPage() {
           <Select
             aria-label="Filter activity by type"
             label="Activity Type"
-            onChange={(event) => setType(event.target.value)}
+            onChange={(event) => {
+              setType(event.target.value)
+              setCurrentPage(1)
+            }}
             value={type}
           >
             <option value="">All activity types</option>
@@ -118,42 +133,53 @@ function AdminActivityPage() {
         </div>
       </Card>
       {filteredActivities.length ? (
-        <Card as="ol" className="divide-y divide-border" padding="sm">
-          {filteredActivities.map((item) => {
-            const Icon = icons[item.type] ?? Activity
-            const href = getRelatedHref(item.relatedId)
-            return (
-              <li className="flex gap-3 py-4 first:pt-0 last:pb-0" key={item.id}>
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-soft-green text-primary">
-                  <Icon aria-hidden="true" className="h-4 w-4" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-main-text">{item.title}</p>
-                  <p className="mt-1 text-sm leading-6 text-secondary-text">
-                    {item.description}
-                  </p>
-                  <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-secondary-text">
-                    <time dateTime={item.createdAt}>
-                      {formatDateTime(item.createdAt)}
-                    </time>
-                    {item.relatedId && (
-                      href ? (
-                        <Link
-                          className="font-medium text-primary hover:text-primary-dark"
-                          to={href}
-                        >
-                          Related: {item.relatedId}
-                        </Link>
-                      ) : (
-                        <span>Related: {item.relatedId}</span>
-                      )
-                    )}
-                  </p>
-                </div>
-              </li>
-            )
-          })}
-        </Card>
+        <>
+          <Card as="ol" className="divide-y divide-border" padding="sm">
+            {paginatedActivities.map((item) => {
+              const Icon = icons[item.type] ?? Activity
+              const href = getRelatedHref(item.relatedId)
+              return (
+                <li
+                  className="flex gap-3 py-4 first:pt-0 last:pb-0"
+                  key={item.id}
+                >
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-soft-green text-primary">
+                    <Icon aria-hidden="true" className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-main-text">{item.title}</p>
+                    <p className="mt-1 text-sm leading-6 text-secondary-text">
+                      {item.description}
+                    </p>
+                    <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-secondary-text">
+                      <time dateTime={item.createdAt}>
+                        {formatDateTime(item.createdAt)}
+                      </time>
+                      {item.relatedId &&
+                        (href ? (
+                          <Link
+                            className="font-medium text-primary hover:text-primary-dark"
+                            to={href}
+                          >
+                            Related: {item.relatedId}
+                          </Link>
+                        ) : (
+                          <span>Related: {item.relatedId}</span>
+                        ))}
+                    </p>
+                  </div>
+                </li>
+              )
+            })}
+          </Card>
+          <Pagination
+            currentPage={currentPage}
+            itemLabel="activity items"
+            onPageChange={setCurrentPage}
+            pageSize={pageSize}
+            totalItems={filteredActivities.length}
+          />
+        </>
       ) : (
         <EmptyState
           action={

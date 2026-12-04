@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { HeartHandshake, UserRound } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import AuthLayout from '../../components/auth/AuthLayout.jsx'
 import PasswordInput from '../../components/auth/PasswordInput.jsx'
+import RoleSelectionCard from '../../components/auth/RoleSelectionCard.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import Input from '../../components/ui/Input.jsx'
@@ -14,6 +16,21 @@ const initialValues = {
   password: '',
   role: 'user',
 }
+
+const loginRoles = [
+  {
+    title: 'I Need Help',
+    description: 'Sign in to manage your assistance requests.',
+    icon: UserRound,
+    value: 'user',
+  },
+  {
+    title: 'I Want to Help',
+    description: 'Sign in to explore ways to support your community.',
+    icon: HeartHandshake,
+    value: 'volunteer',
+  },
+]
 
 function LoginPage() {
   const [searchParams] = useSearchParams()
@@ -126,48 +143,30 @@ function LoginPage() {
 
         <fieldset className="mt-5">
           <legend className="text-sm font-medium text-main-text">
-            Continue as
+            Sign in as
           </legend>
-          <div className="mt-2 grid grid-cols-2 gap-3">
-            {[
-              { label: 'User', value: 'user' },
-              { label: 'Volunteer', value: 'volunteer' },
-            ].map((role) => (
-              <label
-                className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-control border px-3 text-sm transition-colors ${
-                  values.role === role.value
-                    ? 'border-primary bg-soft-green text-primary-dark'
-                    : 'border-border bg-white text-main-text hover:bg-background'
-                }`}
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            {loginRoles.map((role) => (
+              <RoleSelectionCard
                 key={role.value}
-              >
-                <input
-                  checked={values.role === role.value}
-                  className="size-4 accent-primary"
-                  disabled={isSubmitting}
-                  name="role"
-                  onChange={handleChange}
-                  required
-                  type="radio"
-                  value={role.value}
-                />
-                {role.label}
-              </label>
+                {...role}
+                disabled={isSubmitting}
+                name="role"
+                onChange={handleChange}
+                required
+                selected={values.role === role.value}
+              />
             ))}
           </div>
         </fieldset>
 
-        <div className="mt-5 flex justify-end">
-          <Link
-            className="text-sm font-medium text-primary hover:text-primary-dark"
-            to="/forgot-password"
-          >
-            Forgot Password?
-          </Link>
-        </div>
+        <p className="mt-5 rounded-control border border-border bg-background px-3 py-2.5 text-xs leading-5 text-secondary-text">
+          Demo sign-in only: credentials are not checked. This sets an
+          in-memory demo role and does not authenticate with a backend.
+        </p>
 
         <Button
-          className="mt-6 w-full"
+          className="mt-5 w-full"
           disabled={isSubmitting}
           loading={isSubmitting}
           loadingLabel="Signing in"

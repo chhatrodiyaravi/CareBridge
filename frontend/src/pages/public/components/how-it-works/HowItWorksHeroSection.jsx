@@ -1,8 +1,9 @@
-import { ArrowRight, ChevronRight, HandHeart } from 'lucide-react'
+import { ArrowRight, ChevronRight, HandHeart, Info } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import Badge from '../../../../components/ui/Badge.jsx'
 import Button from '../../../../components/ui/Button.jsx'
 import Reveal from '../../../../components/common/Reveal.jsx'
+import { imageAssets } from '../../../../data/imageAssets.js'
 
 function HowItWorksHeroSection() {
   return (
@@ -26,11 +27,11 @@ function HowItWorksHeroSection() {
           </nav>
           <Badge variant="primary">HOW IT WORKS</Badge>
           <h1 className="mt-4 text-4xl font-semibold tracking-tight text-main-text sm:text-5xl">
-            Making Helping Others Simple.
+            Helping Each Other Has Never Been Easier
           </h1>
           <p className="mt-5 max-w-xl text-base leading-7 text-secondary-text sm:text-lg">
-            Whether you need a helping hand or want to make a difference,
-            CareBridge makes connecting with your community simple.
+            CareBridge brings people together by connecting those who need a
+            helping hand with volunteers who are ready to make a difference.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Button as={Link} to="/auth/request-help" size="lg">
@@ -45,14 +46,26 @@ function HowItWorksHeroSection() {
               Become a Volunteer
             </Button>
           </div>
+          <p className="mt-5 flex max-w-xl items-start gap-2 text-sm leading-6 text-secondary-text">
+            <Info
+              aria-hidden="true"
+              className="mt-0.5 h-4 w-4 shrink-0 text-primary"
+            />
+            <span>
+              Frontend demo: registrations, submitted requests, and contact
+              messages are not saved to or sent to a backend.
+            </span>
+          </p>
         </Reveal>
 
         <Reveal delay={0.1} className="relative mx-auto w-full max-w-xl">
           <img
-            alt="Community volunteers working together to support their neighbors"
-            className="aspect-[4/3] w-full rounded-card object-cover shadow-card"
+            alt="Volunteers working together during a community activity"
+            className="community-photo aspect-[4/3] w-full rounded-card object-cover shadow-card"
+            decoding="async"
             height="900"
-            src="https://images.unsplash.com/photo-1559027615-cd4628902d4a?auto=format&fit=crop&w=1400&q=85"
+            fetchPriority="high"
+            src={imageAssets.home.hero}
             width="1200"
           />
           <div className="absolute -bottom-4 left-3 flex max-w-[17rem] items-center gap-3 rounded-card border border-border bg-white p-3 shadow-card sm:-left-5 sm:bottom-6 sm:p-4">

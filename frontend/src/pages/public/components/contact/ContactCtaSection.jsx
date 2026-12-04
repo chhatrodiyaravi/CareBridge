@@ -11,16 +11,24 @@ function ContactCtaSection() {
           CAREBRIDGE COMMUNITY
         </p>
         <h2 className="mx-auto mt-3 max-w-3xl text-2xl font-semibold tracking-tight text-main-text sm:text-3xl">
-          Let&apos;s Build a More Helpful Community Together.
+          Together, We Can Make a Difference
         </h2>
         <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-secondary-text sm:text-base">
-          Every question, suggestion and helping hand brings us closer to a
-          stronger community.
+          Whether you need a helping hand or want to offer one, CareBridge
+          welcomes you.
         </p>
-        <div className="mt-7">
-          <Button as={Link} to="/services" size="lg">
-            Explore Our Services
+        <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+          <Button as={Link} to="/auth/request-help" size="lg">
+            Request Help
             <ArrowRight aria-hidden="true" className="h-4 w-4" />
+          </Button>
+          <Button
+            as={Link}
+            to="/auth/register?role=volunteer"
+            size="lg"
+            variant="outline"
+          >
+            Become a Volunteer
           </Button>
         </div>
       </Reveal>

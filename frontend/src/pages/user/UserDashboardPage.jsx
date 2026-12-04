@@ -1,9 +1,11 @@
 import { createElement } from 'react'
 import {
   ArrowRight,
+  CircleCheck,
   ClipboardList,
   Clock3,
   HandHeart,
+  HeartHandshake,
   Plus,
   Sparkles,
 } from 'lucide-react'
@@ -13,6 +15,7 @@ import { useUserDemo } from '../../context/UserDemoContext.jsx'
 import DashboardPageContent from '../../components/user-dashboard/DashboardPageContent.jsx'
 import RequestTable from '../../components/user-dashboard/RequestTable.jsx'
 import StatsCard from '../../components/user-dashboard/StatsCard.jsx'
+import Reveal from '../../components/common/Reveal.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import SectionHeading from '../../components/ui/SectionHeading.jsx'
@@ -24,62 +27,83 @@ function UserDashboardPage() {
       second.submissionDate.localeCompare(first.submissionDate),
     )
     .slice(0, 4)
-  const firstName = profile.fullName.split(/\s+/)[0] || 'there'
+  const displayName = profile.fullName?.trim()
+  const statisticCards = [
+    {
+      icon: ClipboardList,
+      title: 'Total Requests',
+      value: stats.totalRequests,
+    },
+    {
+      icon: Clock3,
+      title: 'Pending Requests',
+      tone: 'warning',
+      value: stats.pendingRequests,
+    },
+    {
+      icon: HandHeart,
+      title: 'Accepted Requests',
+      value: stats.acceptedRequests,
+    },
+    {
+      icon: CircleCheck,
+      title: 'Completed Requests',
+      tone: 'success',
+      value: stats.completedRequests,
+    },
+  ]
 
   return (
     <DashboardPageContent>
-      <section className="flex flex-col justify-between gap-5 rounded-panel border border-border bg-white p-5 shadow-card sm:flex-row sm:items-center sm:p-7">
-        <div>
-          <p className="flex items-center gap-2 text-sm font-medium text-primary">
-            <Sparkles aria-hidden="true" className="h-4 w-4" />
-            Your community support, in one place
-          </p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-main-text sm:text-3xl">
-            Welcome back, {firstName}
-          </h2>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-secondary-text">
-            Keep track of your assistance requests and find the support that
-            makes everyday life a little easier.
-          </p>
-          <p className="mt-3 text-xs text-secondary-text">
-            Demo dashboard: information and actions remain in memory and are
-            not sent to a service.
-          </p>
-        </div>
-        <Button
-          as={Link}
-          className="w-full shrink-0 sm:w-auto"
-          size="lg"
-          to="/user/requests/new"
-        >
-          <Plus aria-hidden="true" className="h-5 w-5" />
-          Create a Request
-        </Button>
-      </section>
+      <Reveal>
+        <section className="flex flex-col justify-between gap-5 rounded-panel border border-border bg-white p-5 shadow-card sm:flex-row sm:items-center sm:p-7">
+          <div className="min-w-0">
+            <p className="flex items-center gap-2 text-sm font-medium text-primary">
+              <Sparkles aria-hidden="true" className="h-4 w-4" />
+              Your community support, in one place
+            </p>
+            <h2 className="mt-2 text-2xl font-semibold tracking-tight text-main-text sm:text-3xl">
+              Welcome back{displayName ? `, ${displayName}` : ''}!
+            </h2>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-secondary-text">
+              Your community is here to support you. Manage your assistance
+              requests and stay updated on their progress.
+            </p>
+            <p className="mt-3 text-xs leading-5 text-secondary-text">
+              Demo data: this dashboard uses sample profile, request and
+              notification records. Changes stay in memory and are not sent to
+              a service.
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-4">
+            <span
+              aria-hidden="true"
+              className="hidden size-16 items-center justify-center rounded-full bg-soft-green text-primary sm:flex"
+            >
+              <HeartHandshake className="size-8" />
+            </span>
+            <Button
+              as={Link}
+              className="w-full sm:w-auto"
+              size="lg"
+              to="/user/requests/new"
+            >
+              <Plus aria-hidden="true" className="h-5 w-5" />
+              Request Help
+            </Button>
+          </div>
+        </section>
+      </Reveal>
 
-      <section aria-label="Request summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatsCard
-          icon={ClipboardList}
-          title="Total Requests"
-          value={stats.totalRequests}
-        />
-        <StatsCard
-          icon={Clock3}
-          title="Pending Requests"
-          tone="warning"
-          value={stats.pendingRequests}
-        />
-        <StatsCard
-          icon={HandHeart}
-          title="Accepted Requests"
-          value={stats.acceptedRequests}
-        />
-        <StatsCard
-          icon={HandHeart}
-          title="Completed Requests"
-          tone="success"
-          value={stats.completedRequests}
-        />
+      <section
+        aria-label="Request summary"
+        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      >
+        {statisticCards.map((card, index) => (
+          <Reveal delay={index * 0.06} key={card.title}>
+            <StatsCard {...card} interactive />
+          </Reveal>
+        ))}
       </section>
 
       <section className="space-y-4">
@@ -90,7 +114,7 @@ function UserDashboardPage() {
         <div className="grid gap-4 md:grid-cols-3">
           {[
             {
-              title: 'Request Assistance',
+              title: 'Request Help',
               description: 'Tell us about a practical task where support would help.',
               icon: Plus,
               to: '/user/requests/new',
@@ -144,7 +168,17 @@ function UserDashboardPage() {
           title="Recent Requests"
           description="Your latest requests and their current status."
         />
-        <RequestTable compact requests={recentRequests} />
+        <RequestTable
+          compact
+          emptyAction={
+            <Button as={Link} to="/user/requests/new">
+              Request Help
+            </Button>
+          }
+          emptyDescription="Your requests will appear here. Share what assistance would make everyday life easier."
+          emptyTitle="No requests yet"
+          requests={recentRequests}
+        />
       </section>
 
       <section className="space-y-4">

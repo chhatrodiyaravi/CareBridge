@@ -2,14 +2,15 @@ import { createElement } from 'react'
 import { HeartHandshake } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import Reveal from '../common/Reveal.jsx'
+import BrandLogo from '../ui/BrandLogo.jsx'
+import { imageAssets } from '../../data/imageAssets.js'
 
-const defaultImage =
-  'https://images.unsplash.com/photo-1559027615-cd4628902d4a?auto=format&fit=crop&w=1400&q=85'
+const defaultImage = imageAssets.auth
 
 function AuthLayout({
   children,
   imageUrl = defaultImage,
-  imageAlt = 'Community volunteers working together to support their neighbors',
+  imageAlt = 'Volunteers taking part in a community support event',
   visualHeading = 'A little support can make a big difference.',
   visualDescription = 'CareBridge brings people together to make everyday life easier and communities stronger.',
   visualIcon: VisualIcon = HeartHandshake,
@@ -24,9 +25,7 @@ function AuthLayout({
               className="mb-8 inline-flex items-center gap-2.5 rounded-control"
               to="/"
             >
-              <span className="inline-flex size-10 items-center justify-center rounded-control bg-soft-green text-primary">
-                <HeartHandshake aria-hidden="true" size={21} />
-              </span>
+              <BrandLogo />
               <span className="text-lg font-semibold tracking-tight text-main-text">
                 CareBridge
               </span>
@@ -42,8 +41,12 @@ function AuthLayout({
           {imageUrl && (
             <img
               alt={imageAlt}
-              className="absolute inset-0 h-full w-full object-cover"
+              className="community-photo absolute inset-0 h-full w-full object-cover"
+              decoding="async"
+              height="900"
+              loading="lazy"
               src={imageUrl}
+              width="1200"
             />
           )}
           {imageUrl && (

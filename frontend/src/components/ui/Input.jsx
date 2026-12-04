@@ -2,7 +2,7 @@ import { useId } from 'react'
 import FieldWrapper from './FieldWrapper.jsx'
 
 const controlClasses =
-  'min-h-11 w-full rounded-control border bg-white px-3 text-sm text-main-text placeholder:text-secondary-text focus:border-primary disabled:cursor-not-allowed disabled:bg-background disabled:opacity-70'
+  'min-h-11 w-full rounded-control border bg-white px-3 text-sm text-main-text placeholder:text-secondary-text transition duration-150 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10 disabled:cursor-not-allowed disabled:bg-background disabled:opacity-70'
 
 function Input({
   id,

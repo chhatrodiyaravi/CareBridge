@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react'
 import { Card, SectionHeading } from '../../../../components/ui/index.js'
 import Reveal from '../../../../components/common/Reveal.jsx'
+import { imageAssets } from '../../../../data/imageAssets.js'
 
 const storyPoints = [
   'Everyday activities can become difficult when someone has no support nearby.',
@@ -18,12 +19,17 @@ function OurStorySection() {
       <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2 lg:gap-16 lg:px-8">
         <Reveal>
           <div className="relative">
-            <img
-              src="https://images.unsplash.com/photo-1593113598332-cd288d649433?auto=format&fit=crop&w=1200&q=85"
-              alt="Neighbors working side by side to prepare community support"
-              className="aspect-[4/3] w-full rounded-panel object-cover shadow-card"
-              loading="lazy"
-            />
+            <div className="overflow-hidden rounded-panel shadow-card">
+              <img
+                src={imageAssets.about.story}
+                alt="Community volunteers joining hands before a group activity"
+                width="640"
+                height="480"
+                className="aspect-[4/3] w-full object-cover"
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
             <Card className="absolute -bottom-5 right-3 max-w-xs sm:right-6">
               <p className="text-sm font-medium text-primary-dark">
                 Small actions can bring neighbors closer.
@@ -39,11 +45,12 @@ function OurStorySection() {
               title="Every Community Needs a Helping Hand"
             />
             <p className="mt-5 text-base leading-7 text-secondary-text">
-              CareBridge was created around a simple idea: people should be
-              able to ask for practical help, and people who want to help
-              should have a clear way to find them. A grocery pickup, a ride,
-              or a small everyday task can be easier when neighbors are
-              connected.
+              CareBridge is built around a simple idea: people should be able
+              to ask for practical help, and people who want to help should
+              have a clear way to find them. Everyday tasks like a grocery
+              pickup or a ride can become difficult when support is hard to
+              find. The platform is designed to make those local connections
+              easier to start.
             </p>
             <ul className="mt-6 space-y-4">
               {storyPoints.map((point) => (

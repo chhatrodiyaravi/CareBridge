@@ -1,8 +1,11 @@
-import { Bell, Menu, Search, UserRound } from 'lucide-react'
+import { Bell, LogOut, Menu, UserRound } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import toast from 'react-hot-toast'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useDemoSession } from '../../context/DemoSessionContext.jsx'
 import DashboardHeader from '../layout/DashboardHeader.jsx'
 import Avatar from '../ui/Avatar.jsx'
+import BrandLogo from '../ui/BrandLogo.jsx'
 import Button from '../ui/Button.jsx'
 import { useUserDemo } from '../../context/UserDemoContext.jsx'
 
@@ -36,8 +39,10 @@ function getPageDetails(pathname) {
 
 function UserHeader({ onMenuClick }) {
   const { profile, unreadNotificationCount } = useUserDemo()
+  const { signOut } = useDemoSession()
   const { pathname } = useLocation()
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
+  const navigate = useNavigate()
   const page = getPageDetails(pathname)
   const breadcrumbs =
     pathname === '/user/dashboard'
@@ -47,21 +52,15 @@ function UserHeader({ onMenuClick }) {
           { label: page.title },
         ]
 
+  function handleLogout() {
+    signOut()
+    setProfileMenuOpen(false)
+    toast('Demo session ended.')
+    navigate('/login?role=user', { replace: true })
+  }
+
   const actions = (
     <div className="flex items-center gap-2 sm:gap-3">
-      <label className="relative hidden w-52 lg:block">
-        <span className="sr-only">Search dashboard (demo only)</span>
-        <Search
-          aria-hidden="true"
-          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-secondary-text"
-        />
-        <input
-          aria-label="Search dashboard (demo only)"
-          className="h-10 w-full rounded-control border border-border bg-background pl-9 pr-3 text-sm text-main-text placeholder:text-secondary-text focus:border-primary focus:outline-none"
-          placeholder="Search"
-          type="search"
-        />
-      </label>
       <Link
         aria-label={
           unreadNotificationCount
@@ -73,7 +72,12 @@ function UserHeader({ onMenuClick }) {
       >
         <Bell aria-hidden="true" className="h-5 w-5" />
         {unreadNotificationCount > 0 && (
-          <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-accent" />
+          <span
+            aria-hidden="true"
+            className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-white"
+          >
+            {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
+          </span>
         )}
       </Link>
       <div
@@ -119,6 +123,15 @@ function UserHeader({ onMenuClick }) {
             >
               CareBridge website
             </Link>
+            <button
+              className="flex w-full items-center gap-2 rounded-control px-3 py-2 text-left text-sm text-main-text hover:bg-background"
+              onClick={handleLogout}
+              role="menuitem"
+              type="button"
+            >
+              <LogOut aria-hidden="true" className="h-4 w-4" />
+              Log out
+            </button>
           </div>
         )}
       </div>
@@ -126,25 +139,33 @@ function UserHeader({ onMenuClick }) {
   )
 
   return (
-    <div className="flex items-center border-b border-border bg-white">
-      <Button
-        aria-label="Open dashboard navigation"
-        className="ml-3 shrink-0 lg:hidden"
-        onClick={onMenuClick}
-        variant="outline"
-      >
-        <Menu aria-hidden="true" className="h-4 w-4" />
-      </Button>
-      <div className="min-w-0 flex-1">
-        <DashboardHeader
-          actions={actions}
-          breadcrumbs={breadcrumbs}
-          description={page.description}
-          profile={null}
-          title={page.title}
-          className="flex-1 border-0"
-        />
+    <div className="border-b border-border bg-white">
+      <div className="flex items-center gap-3 px-4 pt-3 md:hidden">
+        <Button
+          aria-label="Open dashboard navigation"
+          className="shrink-0"
+          onClick={onMenuClick}
+          variant="outline"
+        >
+          <Menu aria-hidden="true" className="h-4 w-4" />
+        </Button>
+        <Link
+          aria-label="CareBridge home"
+          className="inline-flex items-center gap-2 rounded-control text-main-text"
+          to="/"
+        >
+          <BrandLogo size={32} />
+          <span className="font-semibold tracking-tight">CareBridge</span>
+        </Link>
       </div>
+      <DashboardHeader
+        actions={actions}
+        breadcrumbs={breadcrumbs}
+        description={page.description}
+        profile={null}
+        title={page.title}
+        className="border-0"
+      />
     </div>
   )
 }

@@ -1,13 +1,8 @@
-import {
-  AtSign,
-  Camera,
-  HeartHandshake,
-  MessageCircle,
-} from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
-import { Badge, Button } from '../components/ui/index.js'
+import BrandLogo from '../components/ui/BrandLogo.jsx'
 import { PublicFooter, PublicHeader } from '../components/layout/index.js'
-import { assistanceCategories } from '../data/homePageData.js'
+import { services } from '../data/servicesPageData.js'
 
 const navigationLinks = [
   { label: 'Home', section: 'home' },
@@ -18,7 +13,17 @@ const navigationLinks = [
 ]
 
 const navLinkClass =
-  'rounded-control px-3 py-2 text-sm font-medium text-secondary-text transition-colors hover:bg-background hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+  'relative rounded-control px-3 py-2 text-sm font-medium transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:origin-left after:rounded-full after:bg-primary after:transition-transform after:duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+
+const featuredServiceIds = new Set([
+  'grocery-assistance',
+  'transportation',
+  'daily-life-support',
+  'other-community-help',
+])
+const footerServices = services.filter((service) =>
+  featuredServiceIds.has(service.id),
+)
 
 function getSectionHref(section, isHomePage, isServicesPage) {
   const isLocalSection =
@@ -51,7 +56,11 @@ function PublicSiteLayout({ children }) {
           key={item.label}
           to={item.path}
           aria-current={isCurrent ? 'page' : undefined}
-          className={navLinkClass}
+          className={`${navLinkClass} ${
+            isCurrent
+              ? 'bg-primary/10 text-primary-dark after:scale-x-100'
+              : 'text-secondary-text after:scale-x-0 hover:bg-background hover:text-primary hover:after:scale-x-100'
+          }`}
         >
           {item.label}
         </Link>
@@ -59,13 +68,18 @@ function PublicSiteLayout({ children }) {
     }
 
     return (
-      <a
+      <Link
         key={item.label}
-        href={getSectionHref(item.section, isHomePage, isServicesPage)}
-        className={navLinkClass}
+        to={getSectionHref(item.section, isHomePage, isServicesPage)}
+        aria-current={isCurrent ? 'page' : undefined}
+        className={`${navLinkClass} ${
+          isCurrent
+            ? 'bg-primary/10 text-primary-dark after:scale-x-100'
+            : 'text-secondary-text after:scale-x-0 hover:bg-background hover:text-primary hover:after:scale-x-100'
+        }`}
       >
         {item.label}
-      </a>
+      </Link>
     )
   }
 
@@ -73,41 +87,18 @@ function PublicSiteLayout({ children }) {
     <div className="min-h-screen bg-background text-main-text">
       <PublicHeader
         navigation={navigationLinks.map(renderNavigationLink)}
-        actions={
-          <>
-            <Button
-              as={Link}
-              to="/login"
-              variant="outline"
-              size="sm"
-              className="flex-1 sm:flex-none"
-            >
-              Login
-            </Button>
-            <Button
-              as={Link}
-              to="/register"
-              size="sm"
-              className="flex-1 sm:flex-none"
-            >
-              Get Started
-            </Button>
-          </>
-        }
       />
 
       {children}
 
       <PublicFooter id="contact">
-        <div className="grid gap-9 sm:grid-cols-2 lg:grid-cols-5 lg:gap-8">
-          <div className="lg:col-span-2">
+        <div className="grid gap-9 sm:grid-cols-2 lg:grid-cols-4 lg:gap-10">
+          <div>
             <Link
               to="/"
-              className="inline-flex items-center gap-2.5 rounded-control text-main-text"
+              className="inline-flex items-center gap-2.5 rounded-control text-main-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
             >
-              <span className="inline-flex size-10 items-center justify-center rounded-control bg-soft-green text-primary">
-                <HeartHandshake size={21} aria-hidden="true" />
-              </span>
+              <BrandLogo />
               <span className="text-lg font-semibold tracking-tight">
                 CareBridge
               </span>
@@ -116,9 +107,9 @@ function PublicSiteLayout({ children }) {
               A community network connecting people who need practical support
               with neighbors who are ready to help.
             </p>
-            <div className="mt-4">
-              <Badge variant="outline">Support starts nearby</Badge>
-            </div>
+            <p className="mt-4 text-sm font-medium text-secondary">
+              Neighbors helping neighbors.
+            </p>
           </div>
 
           <nav aria-label="Footer navigation">
@@ -131,80 +122,67 @@ function PublicSiteLayout({ children }) {
                   {item.path ? (
                     <Link
                       to={item.path}
+                      aria-current={
+                        item.path === pathname ? 'page' : undefined
+                      }
                       className="rounded-sm text-secondary-text transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     >
                       {item.label}
                     </Link>
                   ) : (
-                    <a
-                      href={getSectionHref(
+                    <Link
+                      to={getSectionHref(
                         item.section,
                         isHomePage,
                         isServicesPage,
                       )}
+                      aria-current={
+                        item.section === 'home' && isHomePage
+                          ? 'page'
+                          : undefined
+                      }
                       className="rounded-sm text-secondary-text transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     >
                       {item.label}
-                    </a>
+                    </Link>
                   )}
                 </li>
               ))}
             </ul>
           </nav>
 
-          <nav aria-label="Assistance categories">
+          <nav aria-label="Our services">
             <h2 className="text-sm font-semibold text-main-text">
-              Get assistance
+              Our services
             </h2>
             <ul className="mt-4 space-y-3 text-sm">
-              {assistanceCategories.map((category) => (
-                <li key={category.id}>
-                  <a
-                    href={
-                      isHomePage || isServicesPage
-                        ? `#${category.id}`
-                        : `/#${category.id}`
-                    }
+              {footerServices.map((service) => (
+                <li key={service.id}>
+                  <Link
+                    to={`/services#${service.id}`}
                     className="rounded-sm text-secondary-text transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   >
-                    {category.title}
-                  </a>
+                    {service.title}
+                  </Link>
                 </li>
               ))}
             </ul>
           </nav>
 
           <div>
-            <h2 className="text-sm font-semibold text-main-text">Contact</h2>
-            <p className="mt-4 text-xs text-secondary-text">
-              Contact information will be provided later.
+            <h2 className="text-sm font-semibold text-main-text">
+              Contact CareBridge
+            </h2>
+            <p className="mt-4 text-sm leading-6 text-secondary-text">
+              Public phone and email details are not available yet.
             </p>
-            <h3 className="mt-5 text-sm font-semibold text-main-text">
-              Social profiles coming soon
-            </h3>
-            <div className="mt-3 flex items-center gap-2 text-secondary-text">
-              <span
-                role="img"
-                aria-label="Social contact icon placeholder"
-                className="inline-flex size-9 items-center justify-center rounded-control border border-border bg-white"
-              >
-                <AtSign size={17} aria-hidden="true" />
-              </span>
-              <span
-                role="img"
-                aria-label="Photo-sharing social icon placeholder"
-                className="inline-flex size-9 items-center justify-center rounded-control border border-border bg-white"
-              >
-                <Camera size={17} aria-hidden="true" />
-              </span>
-              <span
-                role="img"
-                aria-label="Community social icon placeholder"
-                className="inline-flex size-9 items-center justify-center rounded-control border border-border bg-white"
-              >
-                <MessageCircle size={17} aria-hidden="true" />
-              </span>
-            </div>
+            <Link
+              className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-primary transition-colors hover:text-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              to="/contact"
+            >
+              Visit our contact page
+              <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            </Link>
           </div>
         </div>
       </PublicFooter>

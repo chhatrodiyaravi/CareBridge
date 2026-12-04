@@ -1,9 +1,12 @@
 import { createElement } from 'react'
+import { useReducedMotion } from 'framer-motion'
 import { Card, SectionHeading } from '../../../../components/ui/index.js'
 import Reveal from '../../../../components/common/Reveal.jsx'
 import { waysWeHelp } from '../../../../data/aboutPageData.js'
 
 function DifferenceSection() {
+  const shouldReduceMotion = useReducedMotion()
+
   return (
     <section
       aria-labelledby="difference-heading"
@@ -20,7 +23,11 @@ function DifferenceSection() {
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {waysWeHelp.map((item, index) => (
             <Reveal key={item.title} delay={index * 0.05}>
-              <Card as="article" className="h-full border-transparent bg-white">
+              <Card
+                as="article"
+                interactive={!shouldReduceMotion}
+                className="h-full border-transparent bg-white"
+              >
                 <span className="inline-flex size-11 items-center justify-center rounded-control bg-soft-green text-primary">
                   {createElement(item.icon, {
                     size: 21,

@@ -13,7 +13,7 @@ import { useVolunteerDemo } from '../../context/VolunteerDemoContext.jsx'
 const navigationItems = [
   {
     to: '/volunteer/dashboard',
-    label: 'Dashboard',
+    label: 'Overview',
     icon: LayoutDashboard,
     end: true,
   },

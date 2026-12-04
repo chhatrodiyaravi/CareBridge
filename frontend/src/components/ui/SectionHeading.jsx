@@ -15,14 +15,16 @@ function SectionHeading({
     >
       <div>
         {eyebrow && (
-          <p className="mb-1 text-sm font-medium text-primary">{eyebrow}</p>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-secondary">
+            {eyebrow}
+          </p>
         )}
         {createElement(
           as,
           {
             id,
             className:
-              'text-xl font-semibold tracking-tight text-main-text sm:text-2xl',
+              'text-2xl font-semibold leading-tight tracking-tight text-main-text sm:text-3xl',
           },
           title,
         )}

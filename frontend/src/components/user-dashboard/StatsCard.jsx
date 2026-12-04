@@ -1,16 +1,26 @@
 import { createElement } from 'react'
 import Card from '../ui/Card.jsx'
 
-function StatsCard({ title, value, icon, tone = 'primary' }) {
+function StatsCard({
+  title,
+  value,
+  icon,
+  tone = 'primary',
+  interactive = false,
+}) {
   const toneClass =
     tone === 'warning'
-      ? 'bg-accent/20 text-main-text'
+      ? 'bg-accent/15 text-main-text'
       : tone === 'success'
-        ? 'bg-soft-green text-primary-dark'
-        : 'bg-soft-green text-primary'
+        ? 'bg-positive/10 text-positive'
+        : 'bg-primary/10 text-primary'
 
   return (
-    <Card className="flex items-center justify-between gap-4" padding="md">
+    <Card
+      className="flex items-center justify-between gap-4"
+      interactive={interactive}
+      padding="md"
+    >
       <div>
         <p className="text-sm text-secondary-text">{title}</p>
         <p className="mt-2 text-2xl font-semibold tracking-tight text-main-text">

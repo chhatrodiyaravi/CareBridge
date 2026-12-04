@@ -7,10 +7,6 @@ import {
   useState,
 } from 'react'
 import { adminActivity as initialActivity } from '../data/admin/adminActivity.js'
-import {
-  adminPlatformTotals,
-  requestStatusTotals,
-} from '../data/admin/adminDashboardData.js'
 import { adminNotifications as initialNotifications } from '../data/admin/adminNotifications.js'
 import { adminProfile as initialProfile } from '../data/admin/adminProfile.js'
 import { adminReports as initialReports } from '../data/admin/adminReports.js'
@@ -26,18 +22,20 @@ import { useSharedRequests } from './SharedRequestContext.jsx'
 
 const AdminDemoContext = createContext(null)
 const activeRequestStatuses = ['Accepted', 'In Progress']
-const initialActiveTasks = initialRequests.filter((request) =>
-  activeRequestStatuses.includes(request.status),
-).length
-const initialCompletedRequests = initialRequests.filter(
-  (request) => request.status === 'Completed',
-).length
-const initialPendingRequests = initialRequests.filter(
-  (request) => request.status === 'Pending',
-).length
-const initialUnresolvedReports = initialReports.filter(
-  (report) => report.status !== 'Resolved',
-).length
+const requestStatusOrder = [
+  'Pending',
+  'Accepted',
+  'In Progress',
+  'Completed',
+  'Cancelled',
+]
+const requestStatusColors = {
+  Pending: 'var(--cb-accent)',
+  Accepted: 'var(--cb-secondary)',
+  'In Progress': 'var(--cb-primary)',
+  Completed: 'var(--cb-positive)',
+  Cancelled: 'var(--cb-border)',
+}
 
 function countActiveTasks(requests) {
   return requests.filter((request) =>
@@ -334,45 +332,32 @@ export function AdminDemoProvider({ children }) {
 
   const stats = useMemo(
     () => ({
-      totalUsers:
-        adminPlatformTotals.totalUsers + users.length - initialUsers.length,
-      totalVolunteers:
-        adminPlatformTotals.totalVolunteers +
-        volunteers.length -
-        initialVolunteers.length,
-      totalRequests:
-        adminPlatformTotals.totalRequests +
-        requests.length -
-        initialRequests.length,
-      completedRequests:
-        adminPlatformTotals.completedRequests +
-        countByStatus(requests, 'Completed') -
-        initialCompletedRequests,
-      pendingRequests:
-        adminPlatformTotals.pendingRequests +
-        countByStatus(requests, 'Pending') -
-        initialPendingRequests,
-      activeTasks:
-        adminPlatformTotals.activeTasks +
-        countActiveTasks(requests) -
-        initialActiveTasks,
-      openReports:
-        adminPlatformTotals.openReports +
-        reports.filter((report) => report.status !== 'Resolved').length -
-        initialUnresolvedReports,
+      totalUsers: users.length,
+      totalVolunteers: volunteers.length,
+      totalRequests: requests.length,
+      completedRequests: countByStatus(requests, 'Completed'),
+      pendingRequests: countByStatus(requests, 'Pending'),
+      activeTasks: countActiveTasks(requests),
     }),
-    [users, volunteers, requests, reports],
+    [users, volunteers, requests],
   )
 
   const requestStatusDistribution = useMemo(
-    () =>
-      requestStatusTotals.map((statusTotal) => ({
-        ...statusTotal,
-        value:
-          statusTotal.value +
-          countByStatus(requests, statusTotal.name) -
-          countByStatus(initialRequests, statusTotal.name),
-      })),
+    () => {
+      const observedStatuses = new Set(requests.map((request) => request.status))
+      const orderedStatuses = [
+        ...requestStatusOrder.filter((status) => observedStatuses.has(status)),
+        ...[...observedStatuses]
+          .filter((status) => !requestStatusOrder.includes(status))
+          .sort(),
+      ]
+
+      return orderedStatuses.map((name) => ({
+        name,
+        value: countByStatus(requests, name),
+        color: requestStatusColors[name] ?? 'var(--cb-border)',
+      }))
+    },
     [requests],
   )
 

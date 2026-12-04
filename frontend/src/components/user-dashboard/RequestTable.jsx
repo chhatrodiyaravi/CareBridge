@@ -1,15 +1,24 @@
 import { Link } from 'react-router-dom'
+import { ClipboardList } from 'lucide-react'
 import { formatDate } from '../../utils/dateFormatting.js'
 import EmptyState from '../ui/EmptyState.jsx'
 import RequestCard from './RequestCard.jsx'
 import RequestStatusBadge from './RequestStatusBadge.jsx'
 
-function RequestTable({ requests, compact = false }) {
+function RequestTable({
+  requests,
+  compact = false,
+  emptyTitle = 'No requests to show',
+  emptyDescription = 'Try changing your search or filters to find a request.',
+  emptyAction,
+}) {
   if (requests.length === 0) {
     return (
       <EmptyState
-        description="Try changing your search or filters to find a request."
-        title="No requests to show"
+        action={emptyAction}
+        description={emptyDescription}
+        icon={ClipboardList}
+        title={emptyTitle}
       />
     )
   }
