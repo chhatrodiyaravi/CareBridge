@@ -9,6 +9,7 @@ import {
 } from 'react-router-dom'
 import AppLayout from '../layouts/AppLayout.jsx'
 import LoadingSpinner from '../components/ui/LoadingSpinner.jsx'
+import ScrollToTop from '../components/common/ScrollToTop.jsx'
 import { DemoSessionProvider, useDemoSession } from '../context/DemoSessionContext.jsx'
 import AboutPage from '../pages/public/AboutPage.jsx'
 import HomePage from '../pages/public/HomePage.jsx'
@@ -150,6 +151,7 @@ function RequireRole({ role, loginTo, children }) {
 function AppRoutes() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <DemoSessionProvider>
         <Suspense
           fallback={
