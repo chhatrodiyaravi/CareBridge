@@ -23,16 +23,16 @@ function HowItWorksPage() {
       <ProcessTimelineSection
         description="Explore the user-side flow from choosing a request type to reviewing its demo status."
         id="requesting-help"
-        image={imageAssets.about.hero}
-        imageAlt="Community members spending time together outdoors"
+        image={imageAssets.howItWorks.requestTimeline}
+        imageAlt="A woman using her phone to request community assistance"
         steps={requestSteps}
         title="Getting the Help You Need"
       />
       <ProcessTimelineSection
         description="Explore how volunteers can review and update demo requests; no real tasks are assigned."
         id="volunteering"
-        image={imageAssets.about.story}
-        imageAlt="Volunteers gathering together in a community activity"
+        image={imageAssets.howItWorks.volunteerTimeline}
+        imageAlt="A volunteer signing up to offer community support"
         steps={volunteerSteps}
         title="Become Someone's Helping Hand"
         tone="volunteer"

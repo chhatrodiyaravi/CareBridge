@@ -123,12 +123,12 @@ function AboutHeroSection() {
             >
               <img
                 src={imageAssets.about.hero}
-                alt="A group of people walking together outdoors, representing community connection"
-                width="640"
-                height="480"
+                alt="A CareBridge volunteer helping an older woman with groceries"
+                width="1365"
+                height="768"
                 fetchPriority="high"
                 decoding="async"
-                className="aspect-[4/3] w-full object-cover"
+                className="aspect-[16/9] w-full object-contain"
               />
             </Motion.div>
           </div>

@@ -3,7 +3,9 @@ import { HeartHandshake } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import Reveal from '../common/Reveal.jsx'
 import BrandLogo from '../ui/BrandLogo.jsx'
+import ThemeToggle from '../ui/ThemeToggle.jsx'
 import { imageAssets } from '../../data/imageAssets.js'
+import { useTheme } from '../../context/ThemeContext.jsx'
 
 const defaultImage = imageAssets.auth
 
@@ -15,21 +17,29 @@ function AuthLayout({
   visualDescription = 'CareBridge brings people together to make everyday life easier and communities stronger.',
   visualIcon: VisualIcon = HeartHandshake,
 }) {
+  const { theme, onChange } = useTheme()
+
   return (
     <div className="min-h-screen bg-background text-main-text">
       <div className="mx-auto grid min-h-screen max-w-[1600px] lg:grid-cols-[minmax(0,1.05fr)_minmax(420px,0.95fr)]">
         <div className="flex items-start justify-center px-4 py-6 sm:px-8 sm:py-8 lg:items-center lg:px-12 xl:px-20">
           <div className="w-full max-w-xl">
-            <Link
-              aria-label="CareBridge home"
-              className="mb-8 inline-flex items-center gap-2.5 rounded-control"
-              to="/"
-            >
-              <BrandLogo />
-              <span className="text-lg font-semibold tracking-tight text-main-text">
-                CareBridge
-              </span>
-            </Link>
+            <div className="mb-8 flex items-center justify-between gap-3">
+              <Link
+                aria-label="CareBridge home"
+                className="inline-flex items-center gap-2.5 rounded-control"
+                to="/"
+              >
+                <BrandLogo />
+                <span className="text-lg font-semibold tracking-tight text-main-text">
+                  CareBridge
+                </span>
+              </Link>
+              <ThemeToggle
+                onChange={onChange}
+                theme={theme}
+              />
+            </div>
             <Reveal>{children}</Reveal>
             <p className="mt-8 text-center text-xs text-secondary-text">
               Neighbors helping neighbors.

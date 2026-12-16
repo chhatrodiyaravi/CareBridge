@@ -18,7 +18,9 @@ import toast from 'react-hot-toast'
 import { Link, useNavigate } from 'react-router-dom'
 import Button from '../ui/Button.jsx'
 import BrandLogo from '../ui/BrandLogo.jsx'
+import ThemeToggle from '../ui/ThemeToggle.jsx'
 import { useDemoSession } from '../../context/DemoSessionContext.jsx'
+import { useTheme } from '../../context/ThemeContext.jsx'
 
 const roleNavigation = {
   user: {
@@ -77,6 +79,7 @@ function PublicHeader({
   const profileMenuRef = useRef(null)
   const shouldReduceMotion = useReducedMotion()
   const { role, signOut } = useDemoSession()
+  const { theme, onChange } = useTheme()
   const navigate = useNavigate()
   const account = roleNavigation[role]
   const menuId = `public-account-menu-${role || 'visitor'}`
@@ -299,6 +302,10 @@ function PublicHeader({
                 </nav>
               )}
               <div className="flex flex-wrap items-center justify-center gap-2 lg:col-start-3 lg:row-start-1 lg:justify-self-end">
+                <ThemeToggle
+                  onChange={onChange}
+                  theme={theme}
+                />
                 {headerActions}
               </div>
             </div>

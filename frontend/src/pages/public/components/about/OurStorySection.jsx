@@ -22,7 +22,7 @@ function OurStorySection() {
             <div className="overflow-hidden rounded-panel shadow-card">
               <img
                 src={imageAssets.about.story}
-                alt="Community volunteers joining hands before a group activity"
+                alt="Neighbors sharing groceries as a community"
                 width="640"
                 height="480"
                 className="aspect-[4/3] w-full object-cover"

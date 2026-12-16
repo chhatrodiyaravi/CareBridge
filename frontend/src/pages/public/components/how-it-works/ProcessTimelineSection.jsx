@@ -79,12 +79,12 @@ function ProcessTimelineSection({
           >
             <img
               alt={imageAlt}
-              className="community-photo aspect-[4/3] w-full rounded-panel object-cover shadow-card"
+              className="community-photo aspect-[3/2] w-full rounded-panel object-cover shadow-card"
               decoding="async"
-              height="900"
+              height="768"
               loading="lazy"
               src={image}
-              width="1200"
+              width="1152"
             />
           </Reveal>
         </div>

@@ -6,21 +6,21 @@ import { imageAssets } from '../../../../data/imageAssets.js'
 const galleryItems = [
   {
     image: imageAssets.about.gallery.groceries,
-    alt: 'Volunteers passing boxes of food supplies to community members',
+    alt: 'Volunteers distributing food boxes to community members',
     title: 'A hand with the essentials',
     description:
       'A grocery pickup can make an everyday task easier to manage.',
   },
   {
     image: imageAssets.about.gallery.volunteers,
-    alt: 'A volunteer taking part in a community support event',
+    alt: 'A team bringing their hands together in a show of community support',
     title: 'People working together',
     description:
       'Small acts of cooperation help neighbors feel more connected.',
   },
   {
     image: imageAssets.about.gallery.transportation,
-    alt: 'Older adults walking together along a garden path',
+    alt: 'An older couple walking together along a garden path',
     title: 'A ride when it matters',
     description:
       'Local volunteers can help with essential trips and appointments.',
@@ -60,6 +60,7 @@ function CommunityGallerySection() {
                     height="480"
                     loading="lazy"
                     decoding="async"
+                    data-image-reveal
                     whileHover={
                       shouldReduceMotion ? undefined : { scale: 1.045 }
                     }

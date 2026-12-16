@@ -12,7 +12,7 @@ function ServiceCategoriesSection() {
       aria-labelledby="services-heading"
       className="scroll-mt-24 bg-white"
     >
-      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8">
         <Reveal>
           <SectionHeading
             id="services-heading"
@@ -20,17 +20,17 @@ function ServiceCategoriesSection() {
             description="Choose a service to find out how a nearby volunteer may be able to help."
           />
         </Reveal>
-        <div className="mt-8 grid items-stretch gap-5 sm:grid-cols-2 lg:mt-10 lg:grid-cols-3">
+        <div className="mt-8 grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 xl:mt-9 xl:grid-cols-3">
           {services.map((service, index) => (
-            <Reveal key={service.id} delay={index * 0.04}>
+            <Reveal className="h-full" key={service.id} delay={index * 0.04}>
               <Card
                 as="article"
                 id={service.id}
                 interactive
                 padding="none"
-                className="group flex h-full flex-col overflow-hidden"
+                className="group flex h-full items-center gap-4 p-3 sm:p-4"
               >
-                <div className="overflow-hidden bg-soft-green">
+                <div className="aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-control bg-soft-green">
                   <img
                     src={service.image}
                     alt={service.imageAlt}
@@ -38,26 +38,29 @@ function ServiceCategoriesSection() {
                     height="675"
                     loading="lazy"
                     decoding="async"
-                    className="aspect-[16/9] w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                    data-image-reveal
+                    className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                   />
                 </div>
-                <div className="flex h-full flex-col p-5 sm:p-6">
-                  <span className="inline-flex size-12 items-center justify-center rounded-control bg-soft-green text-primary">
-                    {createElement(service.icon, {
-                      size: 22,
-                      'aria-hidden': true,
-                    })}
-                  </span>
-                  <h3 className="mt-5 text-lg font-semibold text-main-text">
-                    {service.title}
-                  </h3>
-                  <p className="mt-2 flex-1 text-sm leading-6 text-secondary-text">
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <div className="flex items-center gap-3">
+                    <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-control bg-soft-green text-primary">
+                      {createElement(service.icon, {
+                        size: 18,
+                        'aria-hidden': true,
+                      })}
+                    </span>
+                    <h3 className="text-base font-semibold leading-snug text-main-text">
+                      {service.title}
+                    </h3>
+                  </div>
+                  <p className="mt-2 text-sm leading-5 text-secondary-text">
                     {service.description}
                   </p>
                   <Link
                     to={`/auth/request-help?category=${service.requestCategory}`}
                     aria-label={`Request help with ${service.title}`}
-                    className="mt-5 inline-flex w-fit items-center gap-2 rounded-sm text-sm font-semibold text-primary transition-colors hover:text-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-sm text-sm font-semibold text-primary transition-colors hover:text-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   >
                     Request Help
                     <ArrowRight size={16} aria-hidden="true" />

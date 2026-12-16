@@ -44,8 +44,8 @@ function ServicesHeroSection() {
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Button
-                as="a"
-                href="#services"
+                as={Link}
+                to="#services"
                 size="lg"
                 className="w-full sm:w-auto"
               >
@@ -73,10 +73,10 @@ function ServicesHeroSection() {
             />
             <img
               src={imageAssets.services.hero}
-              alt="A group of people walking together outdoors, representing community connection"
-              width="1200"
-              height="900"
-              className="community-photo relative aspect-[4/3] w-full rounded-panel object-cover shadow-card"
+              alt="A volunteer supporting an older woman"
+              width="1365"
+              height="768"
+              className="community-photo relative aspect-[16/9] w-full rounded-panel object-contain shadow-card"
               fetchPriority="high"
               decoding="async"
             />

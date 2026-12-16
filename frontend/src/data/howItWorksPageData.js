@@ -156,22 +156,22 @@ export const assistanceExamples = [
     title: 'Grocery pickup',
     description:
       'A request can describe essential groceries to collect and the preferred timing.',
-    image: imageAssets.services.categories.groceries,
-    imageAlt: 'Community members receiving boxes of food supplies',
+    image: imageAssets.howItWorks.examples.groceries,
+    imageAlt: 'A woman using her phone to find nearby community support',
   },
   {
     title: 'Necessary transportation',
     description:
       'People can ask about practical local travel needs, subject to volunteer availability.',
-    image: imageAssets.services.categories.transportation,
-    imageAlt: 'Older adults walking together outdoors',
+    image: imageAssets.howItWorks.examples.transportation,
+    imageAlt: 'Community support for local transportation and errands',
   },
   {
     title: 'Everyday errands',
     description:
       'A clear request can explain a small practical task that would make the day easier.',
-    image: imageAssets.services.categories.dailyAssistance,
-    imageAlt: 'A person completing an everyday home task',
+    image: imageAssets.howItWorks.examples.dailyAssistance,
+    imageAlt: 'A woman requesting help through a community support service',
   },
 ]
 

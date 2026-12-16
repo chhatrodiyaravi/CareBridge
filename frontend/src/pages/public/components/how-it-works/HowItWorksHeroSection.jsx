@@ -60,13 +60,13 @@ function HowItWorksHeroSection() {
 
         <Reveal delay={0.1} className="relative mx-auto w-full max-w-xl">
           <img
-            alt="Volunteers working together during a community activity"
-            className="community-photo aspect-[4/3] w-full rounded-card object-cover shadow-card"
+            alt="Illustration showing four steps for neighbors to connect and help one another"
+            className="community-photo aspect-[16/9] w-full rounded-card object-contain shadow-card"
             decoding="async"
-            height="900"
+            height="768"
             fetchPriority="high"
-            src={imageAssets.home.hero}
-            width="1200"
+            src={imageAssets.howItWorks.hero}
+            width="1365"
           />
           <div className="absolute -bottom-4 left-3 flex max-w-[17rem] items-center gap-3 rounded-card border border-border bg-white p-3 shadow-card sm:-left-5 sm:bottom-6 sm:p-4">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-soft-green text-primary">

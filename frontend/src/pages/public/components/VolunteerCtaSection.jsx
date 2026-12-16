@@ -2,6 +2,7 @@ import { ArrowRight, HeartHandshake } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Button, Card } from '../../../components/ui/index.js'
 import Reveal from '../../../components/common/Reveal.jsx'
+import { imageAssets } from '../../../data/imageAssets.js'
 
 function VolunteerCtaSection() {
   return (
@@ -13,9 +14,22 @@ function VolunteerCtaSection() {
         <Reveal>
           <Card
             padding="none"
-            className="overflow-hidden border-0 bg-primary-dark shadow-none"
+            className="relative isolate overflow-hidden border-0 bg-primary-dark shadow-none"
           >
-            <div className="flex flex-col gap-8 px-6 py-9 sm:px-9 sm:py-10 lg:flex-row lg:items-center lg:justify-between lg:px-12">
+            <img
+              src={imageAssets.home.cta}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 h-full w-full scale-110 object-cover"
+              data-scroll-parallax
+              loading="lazy"
+              decoding="async"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-900/80 to-slate-900/45"
+            />
+            <div className="relative flex flex-col gap-8 px-6 py-9 sm:px-9 sm:py-10 lg:flex-row lg:items-center lg:justify-between lg:px-12">
               <div className="max-w-2xl">
                 <span className="mb-4 inline-flex size-11 items-center justify-center rounded-control bg-white/10 text-white">
                   <HeartHandshake size={22} aria-hidden="true" />
@@ -31,9 +45,9 @@ function VolunteerCtaSection() {
               <Button
                 as={Link}
                 to="/auth/register?role=volunteer"
-                variant="secondary"
+                variant="outline"
                 size="lg"
-                className="w-full shrink-0 sm:w-auto"
+                className="w-full shrink-0 shadow-md sm:w-auto"
               >
                 Become a Volunteer
                 <ArrowRight size={18} aria-hidden="true" />

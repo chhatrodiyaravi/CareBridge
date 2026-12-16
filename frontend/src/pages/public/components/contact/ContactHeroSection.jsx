@@ -36,13 +36,13 @@ function ContactHeroSection() {
 
         <Reveal delay={0.1} className="mx-auto w-full max-w-xl">
           <img
-            alt="Community volunteers joining hands before a group activity"
-            className="community-photo aspect-[4/3] w-full rounded-card object-cover shadow-card"
+            alt="A CareBridge support agent ready to answer questions"
+            className="community-photo aspect-[3/2] w-full rounded-card object-cover shadow-card"
             decoding="async"
             fetchPriority="high"
-            height="900"
+            height="768"
             src={imageAssets.contact}
-            width="1200"
+            width="1152"
           />
         </Reveal>
       </div>

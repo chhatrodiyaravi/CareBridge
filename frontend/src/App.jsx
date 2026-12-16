@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import AppRoutes from './routes/AppRoutes.jsx'
-import ThemeToggle from './components/ui/ThemeToggle.jsx'
+import CursorFollower from './components/ui/CursorFollower.jsx'
+import SmoothScrollProvider from './context/SmoothScrollProvider.jsx'
+import { ThemeContext } from './context/ThemeContext.jsx'
 
 function App() {
   const [theme, setTheme] = useState(() => {
@@ -9,9 +11,7 @@ function App() {
       return savedTheme
     }
 
-    return window.matchMedia('(prefers-color-scheme: dark)').matches
-      ? 'dark'
-      : 'light'
+    return 'light'
   })
 
   useEffect(() => {
@@ -20,13 +20,12 @@ function App() {
   }, [theme])
 
   return (
-    <>
-      <AppRoutes />
-      <ThemeToggle
-        onChange={setTheme}
-        theme={theme}
-      />
-    </>
+    <SmoothScrollProvider>
+      <ThemeContext.Provider value={{ theme, onChange: setTheme }}>
+        <AppRoutes />
+        <CursorFollower />
+      </ThemeContext.Provider>
+    </SmoothScrollProvider>
   )
 }
 

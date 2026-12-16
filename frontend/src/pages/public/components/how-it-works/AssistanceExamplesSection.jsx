@@ -36,6 +36,7 @@ function AssistanceExamplesSection() {
                     loading="lazy"
                     src={example.image}
                     width="900"
+                    data-image-reveal
                   />
                 </div>
                 <div className="p-5 sm:p-6">

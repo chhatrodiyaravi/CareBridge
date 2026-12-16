@@ -1,9 +1,5 @@
 import { Link } from 'react-router-dom'
-import {
-  ArrowRight,
-  HeartHandshake,
-  ShoppingBasket,
-} from 'lucide-react'
+import { ArrowRight, HeartHandshake, ShoppingBasket } from 'lucide-react'
 import { motion as Motion, useReducedMotion } from 'framer-motion'
 import { Badge, Button, Card } from '../../../components/ui/index.js'
 import { imageAssets } from '../../../data/imageAssets.js'
@@ -93,6 +89,7 @@ function HeroSection() {
                   className="w-full sm:w-auto"
                 >
                   Become a Volunteer
+                  <ArrowRight size={18} aria-hidden="true" />
                 </Button>
               </Motion.div>
             </Motion.div>
@@ -133,18 +130,16 @@ function HeroSection() {
               className="absolute right-0 top-0 size-48 rounded-full bg-soft-green sm:size-64"
             />
             <div className="relative aspect-[4/3] overflow-hidden rounded-panel shadow-card">
-              <Motion.img
+              <img
                 src={imageAssets.home.hero}
-                alt="A volunteer taking part in a community support event"
+                alt="A CareBridge volunteer sharing groceries with an older neighbor"
                 width="1200"
                 height="900"
-                className="h-full w-full object-cover"
+                className="absolute -top-[4%] h-[108%] w-full object-cover"
                 fetchPriority="high"
                 decoding="async"
-                initial={{ scale: shouldReduceMotion ? 1 : 1.04 }}
-                animate={{ scale: 1 }}
-                whileHover={shouldReduceMotion ? undefined : { scale: 1.025 }}
-                transition={{ duration: shouldReduceMotion ? 0 : 0.65 }}
+                data-image-reveal
+                data-scroll-parallax
               />
             </div>
             <Motion.div

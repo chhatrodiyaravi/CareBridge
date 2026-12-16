@@ -15,10 +15,10 @@ function Card({
 }) {
   const Component = as
   const classes = [
-    'rounded-card border border-border bg-white shadow-card transition-colors duration-200',
+    'rounded-card border border-border bg-white shadow-card transition-[transform,box-shadow,border-color] duration-200 hover:scale-[1.01] hover:shadow-md focus-within:scale-[1.01] focus-within:shadow-md',
     paddingClasses[padding],
     interactive &&
-      'transition duration-200 hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-md',
+      'hover:-translate-y-0.5 hover:border-primary/20',
     className,
   ]
     .filter(Boolean)
