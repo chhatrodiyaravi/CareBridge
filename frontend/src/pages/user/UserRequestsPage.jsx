@@ -6,6 +6,7 @@ import Button from '../../components/ui/Button.jsx'
 import Input from '../../components/ui/Input.jsx'
 import Pagination from '../../components/ui/Pagination.jsx'
 import Select from '../../components/ui/Select.jsx'
+import ApiState from '../../components/common/ApiState.jsx'
 
 const pageSize = 5
 
@@ -16,10 +17,11 @@ const statusOptions = [
   'In Progress',
   'Completed',
   'Cancelled',
+  'Rejected',
 ]
 
 function UserRequestsPage() {
-  const { requests } = useUserDemo()
+  const { requests, loading, error, refresh } = useUserDemo()
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('All Statuses')
   const [sortBy, setSortBy] = useState('newest')
@@ -53,6 +55,9 @@ function UserRequestsPage() {
 
   return (
     <DashboardPageContent>
+      <ApiState error={error} loading={loading} onRetry={refresh} />
+      {!loading && !error && (
+      <>
       <section className="grid gap-3 rounded-card border border-border bg-white p-4 shadow-card sm:grid-cols-[minmax(0,1fr)_12rem_12rem_auto] sm:items-end">
         <Input
           aria-label="Search requests"
@@ -116,6 +121,8 @@ function UserRequestsPage() {
         pageSize={pageSize}
         totalItems={filteredRequests.length}
       />
+      </>
+      )}
     </DashboardPageContent>
   )
 }

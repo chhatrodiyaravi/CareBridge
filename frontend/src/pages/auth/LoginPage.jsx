@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { HeartHandshake, UserRound } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import AuthLayout from '../../components/auth/AuthLayout.jsx'
 import PasswordInput from '../../components/auth/PasswordInput.jsx'
 import RoleSelectionCard from '../../components/auth/RoleSelectionCard.jsx'
@@ -15,6 +15,7 @@ const initialValues = {
   email: '',
   password: '',
   role: 'user',
+  rememberMe: false,
 }
 
 const loginRoles = [
@@ -42,6 +43,7 @@ function LoginPage() {
   const [errors, setErrors] = useState({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const navigate = useNavigate()
+  const location = useLocation()
 
   function handleChange(event) {
     const { checked, name, type, value } = event.target
@@ -92,15 +94,36 @@ function LoginPage() {
     }
 
     setIsSubmitting(true)
-    // Demo only: no credentials are checked or saved.
-    await new Promise((resolve) => setTimeout(resolve, 450))
-    signIn(values.role)
-    toast.success('Demo session started. No real authentication occurred.')
-    setIsSubmitting(false)
-    navigate(
-      values.role === 'volunteer' ? '/volunteer/dashboard' : '/user/dashboard',
-      { replace: true },
-    )
+    try {
+      const user = await signIn({
+        email: values.email.trim(),
+        password: values.password,
+        rememberMe: values.rememberMe,
+      })
+      if (user.role !== values.role) {
+        toast(`Signed in to your ${user.role} account.`)
+      } else {
+        toast.success('Welcome back to CareBridge.')
+      }
+      const dashboard =
+        user.role === 'admin'
+          ? '/admin/dashboard'
+          : user.role === 'volunteer'
+            ? '/volunteer/dashboard'
+            : '/user/dashboard'
+      const requestedPath =
+        location.state?.from || searchParams.get('returnTo')
+      navigate(
+        requestedPath?.startsWith(`/${user.role}/`)
+          ? requestedPath
+          : dashboard,
+        { replace: true },
+      )
+    } catch (requestError) {
+      toast.error(requestError.message)
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -160,10 +183,17 @@ function LoginPage() {
           </div>
         </fieldset>
 
-        <p className="mt-5 rounded-control border border-border bg-background px-3 py-2.5 text-xs leading-5 text-secondary-text">
-          Demo sign-in only: credentials are not checked. This sets an
-          in-memory demo role and does not authenticate with a backend.
-        </p>
+        <label className="mt-5 flex items-center gap-2 text-sm text-main-text">
+          <input
+            checked={values.rememberMe}
+            className="size-4 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            disabled={isSubmitting}
+            name="rememberMe"
+            onChange={handleChange}
+            type="checkbox"
+          />
+          Remember me
+        </label>
 
         <Button
           className="mt-5 w-full"

@@ -11,10 +11,11 @@ import Card from '../../components/ui/Card.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import Modal from '../../components/ui/Modal.jsx'
 import SectionHeading from '../../components/ui/SectionHeading.jsx'
+import ApiState from '../../components/common/ApiState.jsx'
 
 function AdminUserDetailPage() {
   const { id } = useParams()
-  const { users, requests, setUserStatus } = useAdminDemo()
+  const { users, requests, setUserStatus, loading, error, refresh } = useAdminDemo()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const user = users.find((item) => item.id === id)
@@ -23,15 +24,15 @@ function AdminUserDetailPage() {
 
   async function handleStatusChange() {
     setIsSaving(true)
-    await new Promise((resolve) => setTimeout(resolve, 250))
-    const updated = setUserStatus(id, nextStatus)
-    setIsSaving(false)
-    setConfirmOpen(false)
-    if (!updated) {
-      toast.error('The demo account status could not be updated.')
-      return
+    try {
+      await setUserStatus(id, nextStatus)
+      setConfirmOpen(false)
+      toast.success(`Account marked ${nextStatus.toLowerCase()}.`)
+    } catch (requestError) {
+      toast.error(requestError.message)
+    } finally {
+      setIsSaving(false)
     }
-    toast.success(`Demo account marked ${nextStatus.toLowerCase()}.`)
   }
 
   const requestColumns = [
@@ -56,6 +57,14 @@ function AdminUserDetailPage() {
     },
   ]
 
+  if (loading || error) {
+    return (
+      <DashboardPageContent>
+        <ApiState error={error} loading={loading} onRetry={refresh} />
+      </DashboardPageContent>
+    )
+  }
+
   if (!user) {
     return (
       <DashboardPageContent>
@@ -65,7 +74,7 @@ function AdminUserDetailPage() {
               View Users
             </Button>
           }
-          description="This sample user could not be found."
+          description="This account is not present in the current user list."
           title="User not found"
         />
       </DashboardPageContent>
@@ -119,7 +128,7 @@ function AdminUserDetailPage() {
             <AdminStatusBadge status={user.status} />
           </div>
           <p className="mt-3 text-sm leading-6 text-secondary-text">
-            This action changes only the sample account status in this browser session.
+            This action updates the account status through CareBridge.
           </p>
           <Button
             className="mt-5 w-full"
@@ -134,7 +143,7 @@ function AdminUserDetailPage() {
       <section className="space-y-4">
         <SectionHeading
           title="Assistance Request History"
-          description="Sample requests associated with this user."
+          description="Service requests associated with this user."
         />
         {userRequests.length > 0 ? (
           <AdminDataTable
@@ -144,14 +153,14 @@ function AdminUserDetailPage() {
           />
         ) : (
           <EmptyState
-            description="No sample requests are associated with this user."
+            description="No service requests are associated with this user."
             title="No request history"
           />
         )}
       </section>
 
       <Modal
-        description={`This only changes the sample account status to ${nextStatus}. No real access will be affected.`}
+        description={`This changes the account status to ${nextStatus} and may affect the user's access.`}
         onClose={() => setConfirmOpen(false)}
         open={confirmOpen}
         title={`${nextStatus} this account?`}

@@ -9,6 +9,7 @@ import {
 } from 'react-router-dom'
 import AppLayout from '../layouts/AppLayout.jsx'
 import LoadingSpinner from '../components/ui/LoadingSpinner.jsx'
+import ApiState from '../components/common/ApiState.jsx'
 import ScrollToTop from '../components/common/ScrollToTop.jsx'
 import { DemoSessionProvider, useDemoSession } from '../context/DemoSessionContext.jsx'
 import AboutPage from '../pages/public/AboutPage.jsx'
@@ -94,8 +95,14 @@ const AdminActivityPage = lazy(
 const AdminProfilePage = lazy(
   () => import('../pages/admin/AdminProfilePage.jsx'),
 )
+const AdminServicesPage = lazy(
+  () => import('../pages/admin/AdminServicesPage.jsx'),
+)
 
 const ContactPage = lazy(() => import('../pages/public/ContactPage.jsx'))
+const ServiceDetailPage = lazy(
+  () => import('../pages/public/ServiceDetailPage.jsx'),
+)
 const AdminLoginPage = lazy(() => import('../pages/auth/AdminLoginPage.jsx'))
 const ForgotPasswordPage = lazy(
   () => import('../pages/auth/ForgotPasswordPage.jsx'),
@@ -139,9 +146,23 @@ function LegacyRegistrationRedirect() {
 }
 
 function RequireRole({ role, loginTo, children }) {
-  const { role: currentRole } = useDemoSession()
+  const { role: currentRole, loading, error, refreshSession } = useDemoSession()
   const location = useLocation()
 
+  if (loading) {
+    return (
+      <div className="flex min-h-[50vh] items-center justify-center">
+        <LoadingSpinner label="Checking your CareBridge session" size="lg" />
+      </div>
+    )
+  }
+  if (error) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-12">
+        <ApiState error={error} onRetry={refreshSession} />
+      </div>
+    )
+  }
   if (currentRole !== role) {
     return <Navigate replace state={{ from: location.pathname }} to={loginTo} />
   }
@@ -156,7 +177,7 @@ function AppRoutes() {
         <Suspense
           fallback={
             <div className="flex min-h-screen items-center justify-center">
-              <LoadingSpinner label="Starting demo session" size="lg" />
+              <LoadingSpinner label="Checking your CareBridge session" size="lg" />
             </div>
           }
         >
@@ -166,6 +187,15 @@ function AppRoutes() {
           <Route index element={<HomePage />} />
           <Route path="about" element={<AboutPage />} />
           <Route path="services" element={<ServicesPage />} />
+          <Route
+            path="services/:slug"
+            element={
+              <AsyncPage
+                component={ServiceDetailPage}
+                label="Loading service details"
+              />
+            }
+          />
           <Route path="how-it-works" element={<HowItWorksPage />} />
           <Route
             path="contact"
@@ -444,6 +474,15 @@ function AppRoutes() {
                 <AsyncPage
                   component={AdminRequestDetailPage}
                   label="Loading request details"
+                />
+              }
+            />
+            <Route
+              path="services"
+              element={
+                <AsyncPage
+                  component={AdminServicesPage}
+                  label="Loading services"
                 />
               }
             />

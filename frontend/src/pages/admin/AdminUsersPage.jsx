@@ -12,11 +12,12 @@ import EmptyState from '../../components/ui/EmptyState.jsx'
 import Pagination from '../../components/ui/Pagination.jsx'
 import Select from '../../components/ui/Select.jsx'
 import SectionHeading from '../../components/ui/SectionHeading.jsx'
+import ApiState from '../../components/common/ApiState.jsx'
 
 const pageSize = 5
 
 function AdminUsersPage() {
-  const { users } = useAdminDemo()
+  const { users, loading, error, refresh } = useAdminDemo()
   const [search, setSearch] = useState('')
   const [city, setCity] = useState('')
   const [status, setStatus] = useState('')
@@ -104,8 +105,11 @@ function AdminUsersPage() {
     <DashboardPageContent>
       <SectionHeading
         title="Manage Users"
-        description="Search and review fictional CareBridge user accounts."
+        description="Search and review CareBridge user accounts."
       />
+      <ApiState error={error} loading={loading} onRetry={refresh} />
+      {!loading && !error && (
+      <>
       <Card as="section" aria-label="User search and filters" padding="md">
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
           <label className="relative sm:col-span-2 xl:col-span-2">
@@ -203,10 +207,8 @@ function AdminUsersPage() {
           title="No users found"
         />
       )}
-      <p className="text-xs leading-5 text-secondary-text">
-        User details are fictional sample data. Account status actions in this
-        demo do not affect real accounts or access.
-      </p>
+      </>
+      )}
     </DashboardPageContent>
   )
 }

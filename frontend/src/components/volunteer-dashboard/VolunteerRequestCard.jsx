@@ -1,17 +1,15 @@
 import { createElement } from 'react'
-import { CalendarDays, Clock3, HandHeart, MapPin } from 'lucide-react'
+import { CalendarDays, Clock3, MapPin } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { services } from '../../data/servicesPageData.js'
 import { formatDate } from '../../utils/dateFormatting.js'
 import Button from '../ui/Button.jsx'
 import Card from '../ui/Card.jsx'
 import VolunteerStatusBadge from './VolunteerStatusBadge.jsx'
 
 function VolunteerRequestCard({ request, compact = false }) {
-  const requesterFirstName = request.requesterName.split(/\s+/)[0]
-  const categoryIcon =
-    services.find((category) => category.title === request.category)?.icon ??
-    HandHeart
+  const requesterFirstName =
+    request.requesterName.split(/\s+/)[0] || 'Community member'
+  const categoryIcon = request.icon
 
   return (
     <Card
@@ -38,7 +36,7 @@ function VolunteerRequestCard({ request, compact = false }) {
           {request.category}
         </span>
         <span className="text-xs text-secondary-text">
-          Requested by {requesterFirstName}
+          {requesterFirstName}
         </span>
       </div>
       <p className="mt-3 flex-1 text-sm leading-6 text-secondary-text">

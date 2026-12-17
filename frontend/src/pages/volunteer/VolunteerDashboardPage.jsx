@@ -10,7 +10,6 @@ import {
   HeartHandshake,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { formatDate } from '../../utils/dateFormatting.js'
 import { useVolunteerDemo } from '../../context/VolunteerDemoContext.jsx'
 import DashboardPageContent from '../../components/user-dashboard/DashboardPageContent.jsx'
 import StatsCard from '../../components/user-dashboard/StatsCard.jsx'
@@ -20,10 +19,21 @@ import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import SectionHeading from '../../components/ui/SectionHeading.jsx'
+import ApiState from '../../components/common/ApiState.jsx'
 
 function VolunteerDashboardPage() {
-  const { profile, availableRequests, myTasks, activity } = useVolunteerDemo()
-  const displayName = profile.fullName?.trim()
+  const {
+    profile,
+    applicationStatus,
+    applicationDetails,
+    availableRequests,
+    myTasks,
+    stats,
+    loading,
+    error,
+    refresh,
+  } = useVolunteerDemo()
+  const displayName = profile?.fullName?.trim()
   const recommendedRequests = [...availableRequests]
     .sort((first, second) => second.postedDate.localeCompare(first.postedDate))
     .slice(0, 4)
@@ -31,7 +41,7 @@ function VolunteerDashboardPage() {
     {
       icon: Compass,
       title: 'Available Requests',
-      value: availableRequests.length,
+      value: stats.availableRequests,
     },
     {
       icon: CalendarCheck,
@@ -51,6 +61,40 @@ function VolunteerDashboardPage() {
     },
   ]
 
+  if (loading || error) {
+    return (
+      <DashboardPageContent>
+        <ApiState error={error} loading={loading} onRetry={refresh} />
+      </DashboardPageContent>
+    )
+  }
+
+  if (applicationStatus !== 'approved') {
+    const statusMessage =
+      applicationStatus === 'not_submitted'
+        ? 'Submit your volunteer application to be reviewed by CareBridge.'
+        : applicationStatus === 'pending'
+          ? 'Your application is awaiting administrator review.'
+          : `Your application was not approved. ${applicationDetails?.rejectionReason || ''}`
+    return (
+      <DashboardPageContent>
+        <Card className="max-w-2xl" padding="lg">
+          <h2 className="text-xl font-semibold text-main-text">
+            Volunteer application status
+          </h2>
+          <p className="mt-3 text-sm leading-6 text-secondary-text">
+            {statusMessage}
+          </p>
+          {applicationStatus === 'not_submitted' && (
+            <Button as={Link} className="mt-5" to="/volunteer/profile">
+              Complete your application
+            </Button>
+          )}
+        </Card>
+      </DashboardPageContent>
+    )
+  }
+
   return (
     <DashboardPageContent>
       <Reveal>
@@ -66,11 +110,6 @@ function VolunteerDashboardPage() {
             <p className="mt-2 max-w-2xl text-sm leading-6 text-secondary-text">
               Your time and kindness can make a real difference. Explore
               assistance requests and support people in your community.
-            </p>
-            <p className="mt-3 text-xs leading-5 text-secondary-text">
-              Demo data: this dashboard uses sample volunteer, request,
-              activity and notification records. Changes stay in memory and
-              are not sent to a service.
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-4">
@@ -104,52 +143,10 @@ function VolunteerDashboardPage() {
         ))}
       </section>
 
-      <section className="space-y-4">
-        <SectionHeading
-          title="Recent Activity"
-          description="Recent updates recorded in this demo session."
-        />
-        {activity.length > 0 ? (
-          <Card as="ol" className="divide-y divide-border" padding="sm">
-            {activity.slice(0, 5).map((item) => (
-              <li
-                className="flex gap-3 py-4 first:pt-0 last:pb-0"
-                key={item.id}
-              >
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-soft-green text-primary">
-                  {item.type === 'completed' ? (
-                    <CheckCircle2 aria-hidden="true" className="h-4 w-4" />
-                  ) : item.type === 'progress' ? (
-                    <Clock3 aria-hidden="true" className="h-4 w-4" />
-                  ) : (
-                    <HandHeart aria-hidden="true" className="h-4 w-4" />
-                  )}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-main-text">
-                    {item.title}
-                  </p>
-                  <p className="mt-1 text-sm text-secondary-text">
-                    {item.description}
-                  </p>
-                </div>
-                <time
-                  className="shrink-0 text-xs text-secondary-text"
-                  dateTime={item.date}
-                >
-                  {formatDate(item.date)}
-                </time>
-              </li>
-            ))}
-          </Card>
-        ) : (
-          <EmptyState
-            icon={CalendarCheck}
-            title="No recent activity"
-            description="Updates from accepted and completed tasks will appear here."
-          />
-        )}
-      </section>
+      <Card className="text-sm leading-6 text-secondary-text" padding="md">
+        Volunteer activity history is not available because the backend does
+        not currently provide an activity-log API.
+      </Card>
 
       <section className="space-y-4">
         <SectionHeading
@@ -179,7 +176,7 @@ function VolunteerDashboardPage() {
                 View Available Requests
               </Button>
             }
-            description="There are no open requests in this demo session right now."
+            description="There are no open service requests available right now."
             icon={MapPin}
             title="No available requests"
           />

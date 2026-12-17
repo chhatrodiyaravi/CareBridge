@@ -12,6 +12,7 @@ import EmptyState from '../../components/ui/EmptyState.jsx'
 import Pagination from '../../components/ui/Pagination.jsx'
 import Select from '../../components/ui/Select.jsx'
 import SectionHeading from '../../components/ui/SectionHeading.jsx'
+import ApiState from '../../components/common/ApiState.jsx'
 
 const requestStatuses = [
   'Pending',
@@ -19,11 +20,12 @@ const requestStatuses = [
   'In Progress',
   'Completed',
   'Cancelled',
+  'Rejected',
 ]
 const pageSize = 5
 
 function AdminRequestsPage() {
-  const { requests, users, volunteers } = useAdminDemo()
+  const { requests, users, volunteers, loading, error, refresh } = useAdminDemo()
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('')
   const [status, setStatus] = useState('')
@@ -81,13 +83,13 @@ function AdminRequestsPage() {
       render: (request) =>
         users.find((user) => user.id === request.requesterId)?.fullName ??
         request.requesterName ??
-        'Unknown demo user',
+        'Requester information unavailable',
     },
     {
       key: 'volunteer',
       label: 'Assigned Volunteer',
       render: (request) =>
-        volunteers.find((volunteer) => volunteer.id === request.volunteerId)
+        volunteers.find((volunteer) => volunteer.userId === request.volunteerId)
           ?.fullName ??
         request.volunteer?.name ??
         'Unassigned',
@@ -138,8 +140,11 @@ function AdminRequestsPage() {
     <DashboardPageContent>
       <SectionHeading
         title="Assistance Requests"
-        description="Review sample requests, assignments, dates, and current status."
+        description="Review requests, assignments, dates, and current status from CareBridge."
       />
+      <ApiState error={error} loading={loading} onRetry={refresh} />
+      {!loading && !error && (
+      <>
       <Card as="section" aria-label="Request search and filters" padding="md">
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
           <label className="relative sm:col-span-2 xl:col-span-2">
@@ -260,10 +265,8 @@ function AdminRequestsPage() {
           title="No requests found"
         />
       )}
-      <p className="text-xs leading-5 text-secondary-text">
-        Request records are fictional demo data. Admin status changes are not
-        sent to users or volunteers.
-      </p>
+      </>
+      )}
     </DashboardPageContent>
   )
 }

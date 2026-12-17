@@ -11,6 +11,8 @@ import Card from '../../components/ui/Card.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import Modal from '../../components/ui/Modal.jsx'
 import SectionHeading from '../../components/ui/SectionHeading.jsx'
+import ApiState from '../../components/common/ApiState.jsx'
+import Textarea from '../../components/ui/Textarea.jsx'
 
 function AdminVolunteerDetailPage() {
   const { id } = useParams()
@@ -19,26 +21,65 @@ function AdminVolunteerDetailPage() {
     requests,
     volunteerTaskStats,
     setVolunteerStatus,
+    approveVolunteer,
+    rejectVolunteer,
+    loading,
+    error,
+    refresh,
   } = useAdminDemo()
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [rejectOpen, setRejectOpen] = useState(false)
+  const [rejectionReason, setRejectionReason] = useState('')
   const [isSaving, setIsSaving] = useState(false)
   const volunteer = volunteers.find((item) => item.id === id)
-  const tasks = requests.filter((request) => request.volunteerId === id)
+  const tasks = requests.filter(
+    (request) => request.volunteerId === volunteer?.userId,
+  )
   const taskStats = volunteerTaskStats[id]
   const nextStatus =
-    volunteer?.status === 'Suspended' ? 'Active' : 'Suspended'
+    volunteer?.accountStatus === 'Suspended' ? 'Active' : 'Suspended'
 
   async function handleStatusChange() {
     setIsSaving(true)
-    await new Promise((resolve) => setTimeout(resolve, 250))
-    const updated = setVolunteerStatus(id, nextStatus)
-    setIsSaving(false)
-    setConfirmOpen(false)
-    if (!updated) {
-      toast.error('The demo volunteer status could not be updated.')
+    try {
+      await setVolunteerStatus(id, nextStatus)
+      setConfirmOpen(false)
+      toast.success(`Volunteer account marked ${nextStatus.toLowerCase()}.`)
+    } catch (requestError) {
+      toast.error(requestError.message)
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  async function handleApprove() {
+    setIsSaving(true)
+    try {
+      await approveVolunteer(id)
+      toast.success('Volunteer application approved.')
+    } catch (requestError) {
+      toast.error(requestError.message)
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  async function handleReject() {
+    if (rejectionReason.trim().length < 5) {
+      toast.error('Enter a rejection reason of at least 5 characters.')
       return
     }
-    toast.success(`Demo volunteer marked ${nextStatus.toLowerCase()}.`)
+    setIsSaving(true)
+    try {
+      await rejectVolunteer(id, rejectionReason.trim())
+      setRejectOpen(false)
+      setRejectionReason('')
+      toast.success('Volunteer application rejected.')
+    } catch (requestError) {
+      toast.error(requestError.message)
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   const taskColumns = [
@@ -71,6 +112,14 @@ function AdminVolunteerDetailPage() {
     },
   ]
 
+  if (loading || error) {
+    return (
+      <DashboardPageContent>
+        <ApiState error={error} loading={loading} onRetry={refresh} />
+      </DashboardPageContent>
+    )
+  }
+
   if (!volunteer) {
     return (
       <DashboardPageContent>
@@ -80,7 +129,7 @@ function AdminVolunteerDetailPage() {
               View Volunteers
             </Button>
           }
-          description="This sample volunteer could not be found."
+          description="This application is not present in the current volunteer list."
           title="Volunteer not found"
         />
       </DashboardPageContent>
@@ -132,7 +181,12 @@ function AdminVolunteerDetailPage() {
                     className="rounded-full bg-soft-green px-2.5 py-1 text-xs font-medium text-primary-dark"
                     key={category}
                   >
-                    {category}
+                    {({
+                      grocery: 'Grocery Assistance',
+                      transportation: 'Transportation',
+                      'elderly-care': 'Elderly Care',
+                      other: 'Other Community Help',
+                    })[category] || category}
                   </span>
                 ))}
               </dd>
@@ -171,10 +225,11 @@ function AdminVolunteerDetailPage() {
               Volunteer Status
             </h2>
             <div className="mt-4">
-              <AdminStatusBadge status={volunteer.status} />
+              <AdminStatusBadge status={volunteer.accountStatus} />
             </div>
             <p className="mt-3 text-sm leading-6 text-secondary-text">
-              This action changes only the sample volunteer status for this demo.
+              Account access: {volunteer.accountStatus}. Application status:{' '}
+              {volunteer.status}.
             </p>
             <Button
               className="mt-5 w-full"
@@ -185,6 +240,20 @@ function AdminVolunteerDetailPage() {
                 ? 'Suspend Volunteer'
                 : 'Activate Volunteer'}
             </Button>
+            {volunteer.approvalStatus === 'pending' && (
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                <Button disabled={isSaving} onClick={handleApprove}>
+                  Approve Application
+                </Button>
+                <Button
+                  disabled={isSaving}
+                  onClick={() => setRejectOpen(true)}
+                  variant="danger"
+                >
+                  Reject Application
+                </Button>
+              </div>
+            )}
           </Card>
         </div>
       </div>
@@ -192,7 +261,7 @@ function AdminVolunteerDetailPage() {
       <section className="space-y-4">
         <SectionHeading
           title="Assigned Request History"
-          description="Sample tasks associated with this volunteer."
+          description="Requests assigned to this volunteer account."
         />
         {tasks.length ? (
           <AdminDataTable
@@ -202,14 +271,14 @@ function AdminVolunteerDetailPage() {
           />
         ) : (
           <EmptyState
-            description="No sample requests are assigned to this volunteer."
+            description="No requests are assigned to this volunteer."
             title="No task history"
           />
         )}
       </section>
 
       <Modal
-        description={`This only changes the sample volunteer status to ${nextStatus}. No real account access will be affected.`}
+        description={`This updates the linked account status to ${nextStatus}.`}
         onClose={() => setConfirmOpen(false)}
         open={confirmOpen}
         title={`${nextStatus} this volunteer?`}
@@ -229,6 +298,40 @@ function AdminVolunteerDetailPage() {
             variant={nextStatus === 'Suspended' ? 'danger' : 'primary'}
           >
             Confirm {nextStatus === 'Suspended' ? 'Suspension' : 'Activation'}
+          </Button>
+        </div>
+      </Modal>
+      <Modal
+        description="A reason is required and will be recorded with the application decision."
+        onClose={() => setRejectOpen(false)}
+        open={rejectOpen}
+        title="Reject volunteer application?"
+      >
+        <Textarea
+          label="Rejection reason"
+          maxLength={1000}
+          minLength={5}
+          onChange={(event) => setRejectionReason(event.target.value)}
+          required
+          rows={4}
+          value={rejectionReason}
+        />
+        <div className="mt-5 flex justify-end gap-3">
+          <Button
+            disabled={isSaving}
+            onClick={() => setRejectOpen(false)}
+            variant="outline"
+          >
+            Cancel
+          </Button>
+          <Button
+            disabled={isSaving || rejectionReason.trim().length < 5}
+            loading={isSaving}
+            loadingLabel="Rejecting"
+            onClick={handleReject}
+            variant="danger"
+          >
+            Reject Application
           </Button>
         </div>
       </Modal>

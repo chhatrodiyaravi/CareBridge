@@ -1,118 +1,93 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
+import { getAdminRequest } from '../../services/requestService.js'
+import { mapRequest } from '../../utils/apiMappers.js'
 import { useAdminDemo } from '../../context/AdminDemoContext.jsx'
-import { getRequestTransitions } from '../../utils/adminWorkflow.js'
 import { formatDate } from '../../utils/dateFormatting.js'
 import DashboardPageContent from '../../components/user-dashboard/DashboardPageContent.jsx'
 import RequestTimeline from '../../components/user-dashboard/RequestTimeline.jsx'
 import AdminStatusBadge from '../../components/admin-dashboard/AdminStatusBadge.jsx'
+import ApiState from '../../components/common/ApiState.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
-import Input from '../../components/ui/Input.jsx'
 import Modal from '../../components/ui/Modal.jsx'
 import SectionHeading from '../../components/ui/SectionHeading.jsx'
-import Select from '../../components/ui/Select.jsx'
 import Textarea from '../../components/ui/Textarea.jsx'
 
 function AdminRequestDetailPage() {
   const { id } = useParams()
-  const {
-    requests,
-    users,
-    volunteers,
-    updateRequestStatus,
-    cancelRequest,
-    addRequestNote,
-  } = useAdminDemo()
-  const [selectedStatus, setSelectedStatus] = useState('')
-  const [selectedVolunteerId, setSelectedVolunteerId] = useState('')
-  const [note, setNote] = useState('')
-  const [isSaving, setIsSaving] = useState(false)
-  const [cancelDialogOpen, setCancelDialogOpen] = useState(false)
-  const [isCancelling, setIsCancelling] = useState(false)
-  const request = requests.find((item) => item.id === id)
-  const requester = users.find((user) => user.id === request?.requesterId)
-  const volunteer = volunteers.find(
-    (item) => item.id === request?.volunteerId,
-  )
-  const activeVolunteers = volunteers.filter(
-    (item) => item.status === 'Active',
-  )
-  const transitions = request
-    ? getRequestTransitions(request.status).filter(
-        (status) => status !== 'Cancelled',
-      )
-    : []
-  const effectiveSelectedStatus = transitions.includes(selectedStatus)
-    ? selectedStatus
-    : transitions[0] ?? ''
-  const chosenVolunteerId =
-    selectedVolunteerId || activeVolunteers[0]?.id || ''
+  const { volunteers, cancelRequest, rejectRequest } = useAdminDemo()
+  const [request, setRequest] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [cancelOpen, setCancelOpen] = useState(false)
+  const [rejectOpen, setRejectOpen] = useState(false)
+  const [reason, setReason] = useState('')
+  const [saving, setSaving] = useState(false)
 
-  async function handleStatusUpdate(event) {
-    event.preventDefault()
-    if (!effectiveSelectedStatus) return
+  const loadRequest = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    try {
+      setRequest(mapRequest(await getAdminRequest(id)))
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setLoading(false)
+    }
+  }, [id])
 
-    setIsSaving(true)
-    await new Promise((resolve) => setTimeout(resolve, 250))
-    const updated = updateRequestStatus(
-      id,
-      effectiveSelectedStatus,
-      effectiveSelectedStatus === 'Accepted' ? chosenVolunteerId : null,
+  useEffect(() => {
+    const timer = window.setTimeout(loadRequest, 0)
+    return () => window.clearTimeout(timer)
+  }, [loadRequest])
+
+  async function handleRequestAction(action, successMessage) {
+    if (reason.trim().length < 5) {
+      toast.error('Enter a reason of at least 5 characters.')
+      return
+    }
+    setSaving(true)
+    try {
+      setRequest(await action(id, reason.trim()))
+      setReason('')
+      setCancelOpen(false)
+      setRejectOpen(false)
+      toast.success(successMessage)
+    } catch (requestError) {
+      toast.error(requestError.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (loading || error) {
+    return (
+      <DashboardPageContent>
+        <ApiState error={error} loading={loading} onRetry={loadRequest} />
+      </DashboardPageContent>
     )
-    setIsSaving(false)
-    setSelectedStatus('')
-    if (!updated) {
-      toast.error('That request status transition is not available.')
-      return
-    }
-    toast.success(`Request status updated to ${effectiveSelectedStatus}.`)
-  }
-
-  async function handleCancelRequest() {
-    setIsCancelling(true)
-    await new Promise((resolve) => setTimeout(resolve, 250))
-    const cancelled = cancelRequest(id)
-    setIsCancelling(false)
-    setCancelDialogOpen(false)
-    if (!cancelled) {
-      toast.error('This request can no longer be cancelled.')
-      return
-    }
-    toast.success('Sample request cancelled.')
-  }
-
-  function handleAddNote(event) {
-    event.preventDefault()
-    const added = addRequestNote(id, note)
-    if (!added) {
-      toast.error('Enter a note before adding it.')
-      return
-    }
-    setNote('')
-    toast.success('Internal demo note added.')
   }
 
   if (!request) {
     return (
       <DashboardPageContent>
         <EmptyState
-          action={
-            <Button as={Link} to="/admin/requests">
-              View Requests
-            </Button>
-          }
-          description="This sample request could not be found."
+          action={<Button as={Link} to="/admin/requests">View Requests</Button>}
+          description="This service request could not be found."
           title="Request not found"
         />
       </DashboardPageContent>
     )
   }
 
-  const canCancel =
-    request.status !== 'Completed' && request.status !== 'Cancelled'
+  const assignedVolunteer = volunteers.find(
+    (volunteer) => volunteer.userId === request.volunteerId,
+  )
+  const canCancel = ['Pending', 'Accepted'].includes(request.status)
+  const canReject = request.status === 'Pending'
 
   return (
     <DashboardPageContent>
@@ -123,11 +98,11 @@ function AdminRequestDetailPage() {
       />
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(18rem,0.8fr)]">
         <div className="space-y-5">
-          <Card as="section" aria-labelledby="admin-request-information">
-            <h2 className="text-lg font-semibold text-main-text" id="admin-request-information">
+          <Card as="section">
+            <h2 className="text-lg font-semibold text-main-text">
               Request Information
             </h2>
-            <p className="mt-3 text-sm leading-6 text-secondary-text">
+            <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-secondary-text">
               {request.description}
             </p>
             <dl className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -140,98 +115,107 @@ function AdminRequestDetailPage() {
                 <dd className="mt-1 text-sm font-medium text-main-text">{request.category}</dd>
               </div>
               <div>
-                <dt className="text-xs text-secondary-text">Created Date</dt>
+                <dt className="text-xs text-secondary-text">Created</dt>
                 <dd className="mt-1 text-sm font-medium text-main-text">{formatDate(request.submissionDate)}</dd>
               </div>
               <div>
                 <dt className="text-xs text-secondary-text">Preferred Date & Time</dt>
                 <dd className="mt-1 text-sm font-medium text-main-text">
-                  {formatDate(request.preferredDate)} at {request.preferredTime}
+                  {formatDate(request.preferredDate)} · {request.preferredTime}
                 </dd>
               </div>
               <div>
                 <dt className="text-xs text-secondary-text">Location</dt>
                 <dd className="mt-1 text-sm font-medium text-main-text">
-                  {request.area}, {request.city}
+                  {request.city}, {request.state} {request.pinCode}
                 </dd>
               </div>
               <div>
                 <dt className="text-xs text-secondary-text">Address</dt>
                 <dd className="mt-1 text-sm font-medium text-main-text">
-                  {request.address}
+                  {request.address || 'Not provided'}
+                </dd>
+              </div>
+            </dl>
+            {request.cancellationReason && (
+              <p className="mt-5 text-sm text-secondary-text">
+                Cancellation reason: {request.cancellationReason}
+              </p>
+            )}
+            {request.rejectionReason && (
+              <p className="mt-2 text-sm text-secondary-text">
+                Rejection reason: {request.rejectionReason}
+              </p>
+            )}
+          </Card>
+          <Card as="section">
+            <h2 className="text-lg font-semibold text-main-text">
+              Requester Information
+            </h2>
+            <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+              <div>
+                <dt className="text-xs text-secondary-text">Name</dt>
+                <dd className="mt-1 text-sm font-medium text-main-text">
+                  {request.requesterName || 'Not available'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-secondary-text">User ID</dt>
+                <dd className="mt-1 text-sm font-medium text-main-text">
+                  {request.requesterId || 'Not available'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-secondary-text">Email</dt>
+                <dd className="mt-1 break-all text-sm font-medium text-main-text">
+                  {request.requesterEmail || 'Not provided'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-secondary-text">Phone</dt>
+                <dd className="mt-1 text-sm font-medium text-main-text">
+                  {request.requesterPhone || 'Not provided'}
                 </dd>
               </div>
             </dl>
           </Card>
-          <Card as="section" aria-labelledby="requester-details">
-            <h2 className="text-lg font-semibold text-main-text" id="requester-details">
-              Requester Information
+          <Card as="section">
+            <h2 className="text-lg font-semibold text-main-text">
+              Assigned Volunteer
             </h2>
-            {requester ? (
+            {request.volunteer ? (
               <dl className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div>
                   <dt className="text-xs text-secondary-text">Name</dt>
                   <dd className="mt-1 text-sm font-medium text-main-text">
-                    <Link
-                      className="text-primary hover:text-primary-dark"
-                      to={`/admin/users/${requester.id}`}
-                    >
-                      {requester.fullName}
-                    </Link>
+                    {request.volunteer.name || 'Not provided'}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-secondary-text">User ID</dt>
-                  <dd className="mt-1 text-sm font-medium text-main-text">{requester.id}</dd>
+                  <dt className="text-xs text-secondary-text">Application</dt>
+                  <dd className="mt-1 text-sm font-medium text-main-text">
+                    {assignedVolunteer ? (
+                      <Link
+                        className="text-primary hover:text-primary-dark"
+                        to={`/admin/volunteers/${assignedVolunteer.id}`}
+                      >
+                        View volunteer
+                      </Link>
+                    ) : (
+                      'Not available'
+                    )}
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-xs text-secondary-text">Email</dt>
-                  <dd className="mt-1 break-all text-sm font-medium text-main-text">{requester.email}</dd>
+                  <dd className="mt-1 break-all text-sm font-medium text-main-text">
+                    {request.volunteer.email || 'Not provided'}
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-xs text-secondary-text">Phone</dt>
-                  <dd className="mt-1 text-sm font-medium text-main-text">{requester.phone}</dd>
-                </div>
-              </dl>
-            ) : request.requesterName ? (
-              <p className="mt-3 text-sm text-secondary-text">
-                {request.requesterName} · Demo requester profile
-              </p>
-            ) : (
-              <p className="mt-3 text-sm text-secondary-text">
-                No requester profile is linked to this sample request.
-              </p>
-            )}
-          </Card>
-          <Card as="section" aria-labelledby="assigned-volunteer-details">
-            <h2 className="text-lg font-semibold text-main-text" id="assigned-volunteer-details">
-              Assigned Volunteer
-            </h2>
-            {volunteer ? (
-              <dl className="mt-4 grid gap-4 sm:grid-cols-2">
-                <div>
-                  <dt className="text-xs text-secondary-text">Name</dt>
                   <dd className="mt-1 text-sm font-medium text-main-text">
-                    <Link
-                      className="text-primary hover:text-primary-dark"
-                      to={`/admin/volunteers/${volunteer.id}`}
-                    >
-                      {volunteer.fullName}
-                    </Link>
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-secondary-text">Volunteer ID</dt>
-                  <dd className="mt-1 text-sm font-medium text-main-text">{volunteer.id}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-secondary-text">Email</dt>
-                  <dd className="mt-1 break-all text-sm font-medium text-main-text">{volunteer.email}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-secondary-text">Status</dt>
-                  <dd className="mt-1">
-                    <AdminStatusBadge status={volunteer.status} />
+                    {request.volunteer.contact || 'Not provided'}
                   </dd>
                 </div>
               </dl>
@@ -242,135 +226,101 @@ function AdminRequestDetailPage() {
             )}
           </Card>
         </div>
-
         <div className="space-y-5">
-          <Card as="section" aria-labelledby="request-timeline-title">
-            <h2 className="mb-5 text-lg font-semibold text-main-text" id="request-timeline-title">
+          <Card as="section">
+            <h2 className="mb-5 text-lg font-semibold text-main-text">
               Status Timeline
             </h2>
             <RequestTimeline request={request} />
           </Card>
-          <Card as="section" aria-labelledby="admin-request-actions">
-            <h2 className="text-lg font-semibold text-main-text" id="admin-request-actions">
+          <Card as="section">
+            <h2 className="text-lg font-semibold text-main-text">
               Admin Actions
             </h2>
-            {transitions.length > 0 ? (
-              <form className="mt-4 space-y-4" onSubmit={handleStatusUpdate}>
-                <Select
-                  label="Move to status"
-                  onChange={(event) => setSelectedStatus(event.target.value)}
-                  value={effectiveSelectedStatus}
-                >
-                  {transitions.map((status) => (
-                    <option key={status} value={status}>
-                      {status}
-                    </option>
-                  ))}
-                </Select>
-                {effectiveSelectedStatus === 'Accepted' && (
-                  <Select
-                    label="Assign active volunteer"
-                    onChange={(event) =>
-                      setSelectedVolunteerId(event.target.value)
-                    }
-                    required
-                    value={chosenVolunteerId}
-                  >
-                    {activeVolunteers.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.fullName} · {item.city}
-                      </option>
-                    ))}
-                  </Select>
-                )}
-                <Button
-                  className="w-full"
-                  disabled={
-                    isSaving ||
-                    (effectiveSelectedStatus === 'Accepted' &&
-                      !chosenVolunteerId)
-                  }
-                  loading={isSaving}
-                  loadingLabel="Updating"
-                  type="submit"
-                >
-                  Update Status
-                </Button>
-              </form>
-            ) : (
-              <p className="mt-2 text-sm leading-6 text-secondary-text">
-                This request is in a final status and cannot be changed through
-                the workflow.
-              </p>
+            {canReject && (
+              <Button
+                className="mt-4 w-full"
+                onClick={() => setRejectOpen(true)}
+                variant="outline"
+              >
+                Reject Request
+              </Button>
             )}
             {canCancel && (
               <Button
                 className="mt-3 w-full"
-                onClick={() => setCancelDialogOpen(true)}
+                onClick={() => setCancelOpen(true)}
                 variant="danger"
               >
                 Cancel Request
               </Button>
             )}
-            <p className="mt-3 text-xs leading-5 text-secondary-text">
-              Demo actions update this page only and do not notify real users.
-            </p>
+            {!canCancel && !canReject && (
+              <p className="mt-3 text-sm leading-6 text-secondary-text">
+                No administrative status changes are available for this request.
+              </p>
+            )}
           </Card>
         </div>
       </div>
 
-      <section className="space-y-4">
-        <SectionHeading
-          title="Internal Demo Notes"
-          description="Notes are visible only in this admin demo session."
-        />
-        <Card as="section">
-          {request.internalNotes.length ? (
-            <ul className="mb-5 list-disc space-y-2 pl-5 text-sm text-main-text">
-              {request.internalNotes.map((internalNote, index) => (
-                <li key={`${request.id}-note-${index}`}>{internalNote}</li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mb-5 text-sm text-secondary-text">
-              No internal notes have been added.
-            </p>
-          )}
-          <form className="space-y-3" onSubmit={handleAddNote}>
-            <Input
-              label="Add a note"
-              onChange={(event) => setNote(event.target.value)}
-              placeholder="Write an internal note"
-              value={note}
-            />
-            <Button type="submit" variant="outline">
-              Add Internal Note
-            </Button>
-          </form>
-        </Card>
-      </section>
-
       <Modal
-        description="This marks the sample request as Cancelled and removes it from active task statistics. No real requester or volunteer will be contacted."
-        onClose={() => setCancelDialogOpen(false)}
-        open={cancelDialogOpen}
+        description="A cancellation reason is required and will be recorded with this request."
+        onClose={() => setCancelOpen(false)}
+        open={cancelOpen}
         title="Cancel this request?"
       >
-        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-          <Button
-            disabled={isCancelling}
-            onClick={() => setCancelDialogOpen(false)}
-            variant="outline"
-          >
+        <Textarea
+          label="Cancellation reason"
+          maxLength={1000}
+          minLength={5}
+          onChange={(event) => setReason(event.target.value)}
+          required
+          rows={4}
+          value={reason}
+        />
+        <div className="mt-5 flex justify-end gap-3">
+          <Button disabled={saving} onClick={() => setCancelOpen(false)} variant="outline">
             Keep Request
           </Button>
           <Button
-            loading={isCancelling}
+            disabled={saving || reason.trim().length < 5}
+            loading={saving}
             loadingLabel="Cancelling"
-            onClick={handleCancelRequest}
+            onClick={() => handleRequestAction(cancelRequest, 'Request cancelled.')}
             variant="danger"
           >
-            Confirm Cancellation
+            Cancel Request
+          </Button>
+        </div>
+      </Modal>
+      <Modal
+        description="A rejection reason is required and will be recorded with this request."
+        onClose={() => setRejectOpen(false)}
+        open={rejectOpen}
+        title="Reject this request?"
+      >
+        <Textarea
+          label="Rejection reason"
+          maxLength={1000}
+          minLength={5}
+          onChange={(event) => setReason(event.target.value)}
+          required
+          rows={4}
+          value={reason}
+        />
+        <div className="mt-5 flex justify-end gap-3">
+          <Button disabled={saving} onClick={() => setRejectOpen(false)} variant="outline">
+            Keep Request
+          </Button>
+          <Button
+            disabled={saving || reason.trim().length < 5}
+            loading={saving}
+            loadingLabel="Rejecting"
+            onClick={() => handleRequestAction(rejectRequest, 'Request rejected.')}
+            variant="danger"
+          >
+            Reject Request
           </Button>
         </div>
       </Modal>

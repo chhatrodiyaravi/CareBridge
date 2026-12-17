@@ -12,6 +12,7 @@ import userRoutes from './routes/userRoutes.js'
 import uploadRoutes from './routes/uploadRoutes.js'
 import volunteerRoutes from './routes/volunteerRoutes.js'
 import serviceRoutes from './routes/serviceRoutes.js'
+import requestRoutes from './routes/requestRoutes.js'
 
 const app = express()
 const frontendOrigin = new URL(
@@ -47,6 +48,7 @@ app.use('/api/users', userRoutes)
 app.use('/api/volunteers', volunteerRoutes)
 app.use('/api/uploads', uploadRoutes)
 app.use('/api/services', serviceRoutes)
+app.use('/api/requests', requestRoutes)
 
 app.use((req, res) => {
   res.status(404).json({

@@ -75,6 +75,11 @@ export const loginValidators = [
     .withMessage('Password is required.')
     .notEmpty()
     .withMessage('Password is required.'),
+  body('rememberMe')
+    .optional()
+    .isBoolean()
+    .withMessage('Remember me must be a boolean.')
+    .toBoolean(),
   checkExact(),
 ]
 

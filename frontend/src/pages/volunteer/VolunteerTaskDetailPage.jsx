@@ -19,29 +19,64 @@ import EmptyState from '../../components/ui/EmptyState.jsx'
 import Modal from '../../components/ui/Modal.jsx'
 import SectionHeading from '../../components/ui/SectionHeading.jsx'
 import Avatar from '../../components/ui/Avatar.jsx'
+import ApiState from '../../components/common/ApiState.jsx'
+import Textarea from '../../components/ui/Textarea.jsx'
 
 function VolunteerTaskDetailPage() {
   const { id } = useParams()
-  const { profile, myTasks, startTask, completeTask } = useVolunteerDemo()
+  const { profile, myTasks, startTask, completeTask, releaseTask, loading, error, refresh } = useVolunteerDemo()
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [releaseOpen, setReleaseOpen] = useState(false)
+  const [releaseReason, setReleaseReason] = useState('')
+  const [isSaving, setIsSaving] = useState(false)
   const task = myTasks.find((item) => item.id === id)
   const isStarting = task?.status === 'Accepted'
   const isCompleting = task?.status === 'In Progress'
   const actionLabel = isStarting ? 'Start Task' : 'Mark as Completed'
 
-  function handleConfirmAction() {
-    const updated = isStarting ? startTask(id) : completeTask(id)
-    if (!updated) {
+  async function handleConfirmAction() {
+    setIsSaving(true)
+    try {
+      if (isStarting) {
+        await startTask(id)
+      } else {
+        await completeTask(id)
+      }
       setConfirmOpen(false)
-      toast.error('The task status has changed. Please refresh your view.')
+      toast.success(
+        isStarting ? 'Task marked as in progress.' : 'Task marked as completed.',
+      )
+    } catch (requestError) {
+      toast.error(requestError.message)
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  async function handleRelease() {
+    if (releaseReason.trim().length < 5) {
+      toast.error('Enter a release reason of at least 5 characters.')
       return
     }
-    setConfirmOpen(false)
-    if (isStarting) {
-      toast.success('Task marked as in progress.')
-    } else {
-      toast.success('Task marked as completed.')
+    setIsSaving(true)
+    try {
+      await releaseTask(id, releaseReason.trim())
+      toast.success('The request has been released.')
+      setReleaseOpen(false)
+      setReleaseReason('')
+    } catch (requestError) {
+      toast.error(requestError.message)
+    } finally {
+      setIsSaving(false)
     }
+  }
+
+  if (loading || error) {
+    return (
+      <DashboardPageContent>
+        <ApiState error={error} loading={loading} onRetry={refresh} />
+      </DashboardPageContent>
+    )
   }
 
   if (!task) {
@@ -53,7 +88,7 @@ function VolunteerTaskDetailPage() {
               View My Tasks
             </Button>
           }
-          description="This task is not assigned to your volunteer demo profile."
+          description="This task may have been removed or is not assigned to your account."
           title="Task not found"
         />
       </DashboardPageContent>
@@ -179,6 +214,7 @@ function VolunteerTaskDetailPage() {
                 </p>
                 <Button
                   className="mt-5 w-full"
+                  disabled={isSaving}
                   onClick={() => setConfirmOpen(true)}
                 >
                   {isStarting ? (
@@ -187,6 +223,14 @@ function VolunteerTaskDetailPage() {
                     <CheckCircle2 aria-hidden="true" className="h-4 w-4" />
                   )}
                   {actionLabel}
+                </Button>
+                <Button
+                  className="mt-3 w-full"
+                  disabled={isSaving}
+                  onClick={() => setReleaseOpen(true)}
+                  variant="outline"
+                >
+                  Release Request
                 </Button>
               </>
             ) : (
@@ -211,7 +255,43 @@ function VolunteerTaskDetailPage() {
           <Button onClick={() => setConfirmOpen(false)} variant="outline">
             Cancel
           </Button>
-          <Button onClick={handleConfirmAction}>{actionLabel}</Button>
+          <Button disabled={isSaving} loading={isSaving} loadingLabel="Updating" onClick={handleConfirmAction}>
+            {actionLabel}
+          </Button>
+        </div>
+      </Modal>
+      <Modal
+        description="Releasing returns an accepted request to the available volunteer queue."
+        onClose={() => setReleaseOpen(false)}
+        open={releaseOpen}
+        title="Release this request?"
+      >
+        <Textarea
+          label="Reason for releasing"
+          maxLength={1000}
+          minLength={5}
+          onChange={(event) => setReleaseReason(event.target.value)}
+          required
+          rows={4}
+          value={releaseReason}
+        />
+        <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <Button
+            disabled={isSaving}
+            onClick={() => setReleaseOpen(false)}
+            variant="outline"
+          >
+            Keep Task
+          </Button>
+          <Button
+            disabled={isSaving || releaseReason.trim().length < 5}
+            loading={isSaving}
+            loadingLabel="Releasing"
+            onClick={handleRelease}
+            variant="danger"
+          >
+            Release Request
+          </Button>
         </div>
       </Modal>
     </DashboardPageContent>

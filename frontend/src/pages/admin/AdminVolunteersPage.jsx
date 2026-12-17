@@ -12,11 +12,12 @@ import EmptyState from '../../components/ui/EmptyState.jsx'
 import Pagination from '../../components/ui/Pagination.jsx'
 import Select from '../../components/ui/Select.jsx'
 import SectionHeading from '../../components/ui/SectionHeading.jsx'
+import ApiState from '../../components/common/ApiState.jsx'
 
 const pageSize = 5
 
 function AdminVolunteersPage() {
-  const { volunteers } = useAdminDemo()
+  const { volunteers, loading, error, refresh } = useAdminDemo()
   const [search, setSearch] = useState('')
   const [city, setCity] = useState('')
   const [status, setStatus] = useState('')
@@ -122,8 +123,11 @@ function AdminVolunteersPage() {
     <DashboardPageContent>
       <SectionHeading
         title="Manage Volunteers"
-        description="Review fictional volunteer profiles, coverage, and status."
+        description="Review volunteer applications, coverage, and account status."
       />
+      <ApiState error={error} loading={loading} onRetry={refresh} />
+      {!loading && !error && (
+      <>
       <Card as="section" aria-label="Volunteer search and filters" padding="md">
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
           <label className="relative sm:col-span-2 xl:col-span-2">
@@ -172,8 +176,9 @@ function AdminVolunteersPage() {
             value={status}
           >
             <option value="">All statuses</option>
-            <option value="Active">Active</option>
-            <option value="Suspended">Suspended</option>
+            <option value="Pending">Pending</option>
+            <option value="Approved">Approved</option>
+            <option value="Rejected">Rejected</option>
           </Select>
           <Select
             aria-label="Filter volunteers by assistance category"
@@ -244,9 +249,10 @@ function AdminVolunteersPage() {
         />
       )}
       <p className="text-xs leading-5 text-secondary-text">
-        Volunteer information is fictional sample data. Status changes in this
-        demo do not affect real accounts or tasks.
+        Application approval and account access are separate statuses.
       </p>
+      </>
+      )}
     </DashboardPageContent>
   )
 }

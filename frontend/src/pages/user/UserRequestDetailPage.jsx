@@ -12,11 +12,13 @@ import toast from 'react-hot-toast'
 import { Link, useParams } from 'react-router-dom'
 import { useUserDemo } from '../../context/UserDemoContext.jsx'
 import DashboardPageContent from '../../components/user-dashboard/DashboardPageContent.jsx'
+import ApiState from '../../components/common/ApiState.jsx'
 import RequestStatusBadge from '../../components/user-dashboard/RequestStatusBadge.jsx'
 import RequestTimeline from '../../components/user-dashboard/RequestTimeline.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import Modal from '../../components/ui/Modal.jsx'
+import Textarea from '../../components/ui/Textarea.jsx'
 import { formatDate } from '../../utils/dateFormatting.js'
 
 function DetailItem({ icon, label, value }) {
@@ -36,10 +38,19 @@ function DetailItem({ icon, label, value }) {
 
 function UserRequestDetailPage() {
   const { requestId } = useParams()
-  const { requests, cancelRequest } = useUserDemo()
+  const { requests, cancelRequest, loading, error, refresh } = useUserDemo()
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false)
   const [isCancelling, setIsCancelling] = useState(false)
+  const [cancellationReason, setCancellationReason] = useState('')
   const request = requests.find((item) => item.id === requestId)
+
+  if (loading || error) {
+    return (
+      <DashboardPageContent className="max-w-3xl">
+        <ApiState error={error} loading={loading} onRetry={refresh} />
+      </DashboardPageContent>
+    )
+  }
 
   if (!request) {
     return (
@@ -49,7 +60,7 @@ function UserRequestDetailPage() {
             Request not found
           </h2>
           <p className="mt-2 text-sm text-secondary-text">
-            This request may not exist in the current demo session.
+            This request may have been removed or may not belong to your account.
           </p>
           <Button
             as={Link}
@@ -66,12 +77,21 @@ function UserRequestDetailPage() {
   }
 
   async function handleCancelRequest() {
+    if (cancellationReason.trim().length < 5) {
+      toast.error('Enter a cancellation reason of at least 5 characters.')
+      return
+    }
     setIsCancelling(true)
-    await new Promise((resolve) => setTimeout(resolve, 300))
-    cancelRequest(request.id)
-    setCancelDialogOpen(false)
-    setIsCancelling(false)
-    toast.success('Request cancelled in this demo session.')
+    try {
+      await cancelRequest(request.id, cancellationReason.trim())
+      setCancelDialogOpen(false)
+      setCancellationReason('')
+      toast.success('Your request has been cancelled.')
+    } catch (requestError) {
+      toast.error(requestError.message)
+    } finally {
+      setIsCancelling(false)
+    }
   }
 
   return (
@@ -140,16 +160,6 @@ function UserRequestDetailPage() {
               <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-secondary-text">
                 {request.description}
               </p>
-              {request.additionalNotes && (
-                <div className="mt-4">
-                  <h3 className="text-sm font-semibold text-main-text">
-                    Additional Notes
-                  </h3>
-                  <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-secondary-text">
-                    {request.additionalNotes}
-                  </p>
-                </div>
-              )}
             </div>
 
             {request.status === 'Pending' && (
@@ -161,7 +171,7 @@ function UserRequestDetailPage() {
                   Cancel Request
                 </Button>
                 <p className="mt-2 text-xs text-secondary-text">
-                  Only pending requests can be cancelled in this demo.
+                  Only pending requests can be cancelled.
                 </p>
               </div>
             )}
@@ -171,7 +181,7 @@ function UserRequestDetailPage() {
               Assistance Location
             </h3>
             <p className="mt-1 text-sm text-secondary-text">
-              Address details are sample information shown for this demo.
+              This is the location provided with your service request.
             </p>
             <div className="mt-4 flex items-start gap-3 rounded-control bg-background p-4">
               <MapPin
@@ -217,8 +227,8 @@ function UserRequestDetailPage() {
                   value={request.volunteer.contact}
                 />
                 <p className="text-xs leading-5 text-secondary-text">
-                  Contact details are placeholders in this demo. Coordinate
-                  respectfully and avoid sharing sensitive information.
+                  Share contact information only when it is necessary to
+                  coordinate the accepted service request.
                 </p>
               </div>
             ) : (
@@ -233,15 +243,25 @@ function UserRequestDetailPage() {
       </section>
 
       <Modal
-        description="This will change the request status in the current demo session only."
+        description="A cancellation reason is required and will be recorded with your request."
         onClose={() => setCancelDialogOpen(false)}
         open={cancelDialogOpen}
         title="Cancel this request?"
       >
         <p className="text-sm leading-6 text-secondary-text">
           Are you sure you want to cancel <strong>{request.id}</strong>? This
-          action cannot be undone in the current demo session.
+          action cannot be undone.
         </p>
+        <Textarea
+          className="mt-4"
+          label="Cancellation reason"
+          maxLength={1000}
+          minLength={5}
+          onChange={(event) => setCancellationReason(event.target.value)}
+          required
+          rows={4}
+          value={cancellationReason}
+        />
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Button
             disabled={isCancelling}
@@ -251,6 +271,7 @@ function UserRequestDetailPage() {
             Keep Request
           </Button>
           <Button
+            disabled={isCancelling || cancellationReason.trim().length < 5}
             loading={isCancelling}
             loadingLabel="Cancelling"
             onClick={handleCancelRequest}

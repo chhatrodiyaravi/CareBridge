@@ -4,6 +4,8 @@ const variants = {
   Active: 'success',
   Suspended: 'danger',
   Pending: 'warning',
+  Approved: 'success',
+  Rejected: 'danger',
   Accepted: 'primary',
   'In Progress': 'warning',
   Completed: 'success',

@@ -12,6 +12,7 @@ import VolunteerTaskCard from '../../components/volunteer-dashboard/VolunteerTas
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import Pagination from '../../components/ui/Pagination.jsx'
 import SectionHeading from '../../components/ui/SectionHeading.jsx'
+import ApiState from '../../components/common/ApiState.jsx'
 
 const filters = ['All Tasks', 'Accepted', 'In Progress', 'Completed']
 
@@ -38,7 +39,7 @@ const emptyIcons = {
 const pageSize = 5
 
 function VolunteerTasksPage() {
-  const { myTasks } = useVolunteerDemo()
+  const { myTasks, loading, error, refresh } = useVolunteerDemo()
   const [activeFilter, setActiveFilter] = useState('All Tasks')
   const [search, setSearch] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
@@ -71,6 +72,9 @@ function VolunteerTasksPage() {
         title="My Tasks"
         description="Track the assistance requests you have accepted and update their progress."
       />
+      <ApiState error={error} loading={loading} onRetry={refresh} />
+      {!loading && !error && (
+      <>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div
           aria-label="Filter tasks by status"
@@ -145,10 +149,8 @@ function VolunteerTasksPage() {
           title={emptyTitles[activeFilter]}
         />
       )}
-      <p className="text-xs leading-5 text-secondary-text">
-        Task changes are kept in memory for this demo session and are not
-        permanently saved.
-      </p>
+      </>
+      )}
     </DashboardPageContent>
   )
 }

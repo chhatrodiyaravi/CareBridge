@@ -11,6 +11,7 @@ import AdminSidebar from './AdminSidebar.jsx'
 function AdminDashboardFrame() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false)
+  const [isLoggingOut, setIsLoggingOut] = useState(false)
   const navigate = useNavigate()
   const { signOut } = useDemoSession()
 
@@ -29,11 +30,18 @@ function AdminDashboardFrame() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [mobileMenuOpen])
 
-  function confirmLogout() {
-    setLogoutDialogOpen(false)
-    signOut()
-    toast('Demo session ended. No sign-out request was sent.')
-    navigate('/admin/login', { replace: true })
+  async function confirmLogout() {
+    setIsLoggingOut(true)
+    try {
+      await signOut()
+      setLogoutDialogOpen(false)
+      toast.success('You have been logged out.')
+      navigate('/admin/login', { replace: true })
+    } catch (requestError) {
+      toast.error(requestError.message)
+    } finally {
+      setIsLoggingOut(false)
+    }
   }
 
   return (
@@ -83,19 +91,20 @@ function AdminDashboardFrame() {
         </main>
       </div>
       <Modal
-        description="This returns you to the admin demo login screen. No authentication action will be performed."
+        description="This will end your CareBridge administrator session on this device."
         onClose={() => setLogoutDialogOpen(false)}
         open={logoutDialogOpen}
-        title="Log out of the admin demo?"
+        title="Log out?"
       >
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Button
+            disabled={isLoggingOut}
             onClick={() => setLogoutDialogOpen(false)}
             variant="outline"
           >
             Stay here
           </Button>
-          <Button onClick={confirmLogout} variant="danger">
+          <Button disabled={isLoggingOut} loading={isLoggingOut} onClick={confirmLogout} variant="danger">
             Logout
           </Button>
         </div>

@@ -2,292 +2,195 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
-  useRef,
   useState,
 } from 'react'
+import { useDemoSession } from './DemoSessionContext.jsx'
+import { listAllPages } from '../services/paginatedService.js'
 import {
-  availableRequests as initialRequests,
-  initialVolunteerTasks,
-} from '../data/volunteer/availableRequests.js'
-import { volunteerProfile as initialProfile } from '../data/volunteer/volunteerProfile.js'
-import { volunteerNotifications as initialNotifications } from '../data/volunteer/volunteerNotifications.js'
-import { volunteerActivity as initialActivity } from '../data/volunteer/volunteerActivity.js'
-import { getTodayDateInputValue } from '../utils/dateFormatting.js'
-import { useSharedRequests } from './SharedRequestContext.jsx'
+  acceptRequest as acceptRequestApi,
+  completeRequest as completeRequestApi,
+  listAssignedRequests,
+  listAvailableRequests,
+  releaseRequest as releaseRequestApi,
+  startRequest as startRequestApi,
+} from '../services/requestService.js'
+import {
+  getVolunteerDashboard,
+  getVolunteerProfile,
+  getVolunteerStatus,
+  updateVolunteerProfile,
+} from '../services/volunteerService.js'
+import { mapRequest, mapVolunteer } from '../utils/apiMappers.js'
 
 const VolunteerDemoContext = createContext(null)
-const initialVolunteerRequests = [...initialRequests, ...initialVolunteerTasks]
 
 export function VolunteerDemoProvider({ children }) {
-  const [profile, setProfile] = useState(initialProfile)
-  const [localRequests, setLocalRequests] = useState(initialVolunteerRequests)
-  const requestsRef = useRef(initialVolunteerRequests)
-  const [notifications, setNotifications] = useState(initialNotifications)
-  const [activity, setActivity] = useState(initialActivity)
-  const {
-    requests: sharedRequests,
-    updateRequest: updateSharedRequest,
-  } = useSharedRequests()
-  const requests = useMemo(
-    () => [...sharedRequests, ...localRequests],
-    [sharedRequests, localRequests],
-  )
+  const { role } = useDemoSession()
+  const [profile, setProfile] = useState(null)
+  const [applicationStatus, setApplicationStatus] = useState('not_submitted')
+  const [applicationDetails, setApplicationDetails] = useState(null)
+  const [availableRequests, setAvailableRequests] = useState([])
+  const [myTasks, setMyTasks] = useState([])
+  const [stats, setStats] = useState({
+    availableRequests: 0,
+    activeTasks: 0,
+    completedTasks: 0,
+    totalHours: 0,
+  })
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
-  const availableRequests = useMemo(
-    () =>
-      requests.filter(
-        (request) => request.status === 'Pending' && !request.volunteerId,
-      ),
-    [requests],
-  )
+  const refresh = useCallback(async () => {
+    if (role !== 'volunteer') return
+    setLoading(true)
+    setError('')
+    try {
+      const status = await getVolunteerStatus()
+      setApplicationStatus(status.applicationStatus)
+      setApplicationDetails(status)
 
-  const myTasks = useMemo(
-    () =>
-      requests.filter(
-        (request) =>
-          request.volunteerId === profile.id &&
-          ['Accepted', 'In Progress', 'Completed'].includes(request.status),
-      ),
-    [requests, profile.id],
-  )
+      if (status.applicationStatus !== 'approved') {
+        setProfile(null)
+        setAvailableRequests([])
+        setMyTasks([])
+        setStats({
+          availableRequests: 0,
+          activeTasks: 0,
+          completedTasks: 0,
+          totalHours: 0,
+        })
+        if (status.applicationStatus === 'not_submitted') {
+          setError('')
+        }
+        return
+      }
 
-  const stats = useMemo(
-    () => ({
-      availableRequests: availableRequests.length,
-      activeTasks: myTasks.filter(
-        (task) => task.status === 'Accepted' || task.status === 'In Progress',
-      ).length,
-      completedTasks: myTasks.filter((task) => task.status === 'Completed')
-        .length,
-      totalHours: myTasks
-        .filter((task) => task.status === 'Completed')
-        .reduce((hours, task) => hours + (task.hours || 0), 0),
-    }),
-    [availableRequests, myTasks],
-  )
+      const [profileResult, dashboard, available, assigned] = await Promise.all([
+        getVolunteerProfile(),
+        getVolunteerDashboard(),
+        listAllPages(listAvailableRequests, 'requests'),
+        listAllPages(listAssignedRequests, 'requests'),
+      ])
+      setProfile(mapVolunteer(profileResult))
+      setAvailableRequests(available.items.map(mapRequest))
+      setMyTasks(assigned.items.map(mapRequest))
+      setStats({
+        availableRequests: dashboard.availableRequests,
+        activeTasks: dashboard.acceptedRequests + dashboard.inProgressRequests,
+        completedTasks: dashboard.completedRequests,
+        totalHours: null,
+      })
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setLoading(false)
+    }
+  }, [role])
 
-  const unreadNotificationCount = notifications.filter(
-    (notification) => !notification.read,
-  ).length
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (role === 'volunteer') {
+        refresh()
+      } else {
+        setProfile(null)
+        setAvailableRequests([])
+        setMyTasks([])
+        setApplicationStatus('not_submitted')
+        setError('')
+        setLoading(false)
+      }
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [role, refresh])
+
+  const runTaskAction = useCallback(
+    async (action, requestId, reason) => {
+      const updatedRequest = await action(requestId, reason)
+      await refresh()
+      return mapRequest(updatedRequest)
+    },
+    [refresh],
+  )
 
   const acceptRequest = useCallback(
-    (requestId) => {
-      const request =
-        requestsRef.current.find((item) => item.id === requestId) ??
-        sharedRequests.find((item) => item.id === requestId)
-      if (!request || request.status !== 'Pending' || request.volunteerId) {
-        return false
-      }
-
-      const acceptedDate = getTodayDateInputValue()
-      const localRequest = requestsRef.current.some(
-        (item) => item.id === requestId,
-      )
-      const acceptedRequest = (item) =>
-        item.status === 'Pending' && !item.volunteerId
-          ? {
-              ...item,
-              status: 'Accepted',
-              volunteerId: profile.id,
-              acceptedDate,
-              volunteer: {
-                name: profile.fullName,
-                contact: 'Contact details are not available in this demo.',
-                assignedDate: acceptedDate,
-              },
-            }
-          : null
-      if (localRequest) {
-        const nextRequests = requestsRef.current.map((item) =>
-          item.id === requestId ? acceptedRequest(item) ?? item : item,
-        )
-        requestsRef.current = nextRequests
-        setLocalRequests(nextRequests)
-      } else if (!updateSharedRequest(requestId, acceptedRequest)) {
-        return false
-      }
-      setNotifications((current) => [
-        {
-          id: `accepted-${requestId}`,
-          title: 'Request added to My Tasks',
-          message: `You accepted ${request.title}. This is a demo update; no requester has been notified.`,
-          createdAt: new Date().toISOString(),
-          read: false,
-          type: 'accepted',
-          requestId,
-        },
-        ...current,
-      ])
-      setActivity((current) => [
-        {
-          id: `accepted-${requestId}`,
-          title: `${request.category} request accepted`,
-          description: `You accepted a request in ${request.area}, ${request.city}.`,
-          date: acceptedDate,
-          type: 'accepted',
-        },
-        ...current,
-      ])
-      return true
-    },
-    [profile.id, profile.fullName, sharedRequests, updateSharedRequest],
+    (requestId) => runTaskAction(acceptRequestApi, requestId),
+    [runTaskAction],
   )
-
   const startTask = useCallback(
-    (requestId) => {
-      const task =
-        requestsRef.current.find((item) => item.id === requestId) ??
-        sharedRequests.find((item) => item.id === requestId)
-      if (
-        !task ||
-        task.volunteerId !== profile.id ||
-        task.status !== 'Accepted'
-      ) {
-        return false
-      }
-
-      const date = getTodayDateInputValue()
-      const start = (item) =>
-        item.status === 'Accepted'
-          ? { ...item, status: 'In Progress', inProgressDate: date }
-          : null
-      if (requestsRef.current.some((item) => item.id === requestId)) {
-        const nextRequests = requestsRef.current.map((item) =>
-          item.id === requestId ? start(item) ?? item : item,
-        )
-        requestsRef.current = nextRequests
-        setLocalRequests(nextRequests)
-      } else if (!updateSharedRequest(requestId, start)) {
-        return false
-      }
-      setActivity((current) => [
-        {
-          id: `started-${requestId}`,
-          title: `${task.category} task started`,
-          description: `You started helping ${task.requesterName.split(' ')[0]}.`,
-          date,
-          type: 'progress',
-        },
-        ...current,
-      ])
-      return true
-    },
-    [profile.id, sharedRequests, updateSharedRequest],
+    (requestId) => runTaskAction(startRequestApi, requestId),
+    [runTaskAction],
   )
-
   const completeTask = useCallback(
-    (requestId) => {
-      const task =
-        requestsRef.current.find((item) => item.id === requestId) ??
-        sharedRequests.find((item) => item.id === requestId)
-      if (
-        !task ||
-        task.volunteerId !== profile.id ||
-        task.status !== 'In Progress'
-      ) {
-        return false
-      }
-
-      const date = getTodayDateInputValue()
-      const complete = (item) =>
-        item.status === 'In Progress'
-          ? {
-              ...item,
-              status: 'Completed',
-              completedDate: date,
-              hours: item.hours || 3,
-            }
-          : null
-      if (requestsRef.current.some((item) => item.id === requestId)) {
-        const nextRequests = requestsRef.current.map((item) =>
-          item.id === requestId ? complete(item) ?? item : item,
-        )
-        requestsRef.current = nextRequests
-        setLocalRequests(nextRequests)
-      } else if (!updateSharedRequest(requestId, complete)) {
-        return false
-      }
-      setActivity((current) => [
-        {
-          id: `completed-${requestId}`,
-          title: `${task.category} task completed`,
-          description: `You completed a task for ${task.requesterName.split(' ')[0]}.`,
-          date,
-          type: 'completed',
-        },
-        ...current,
-      ])
-      setNotifications((current) => [
-        {
-          id: `completed-${requestId}`,
-          title: 'Task marked as completed',
-          message: `${task.title} is now marked complete in this demo.`,
-          createdAt: new Date().toISOString(),
-          read: false,
-          type: 'completed',
-          requestId,
-        },
-        ...current,
-      ])
-      return true
-    },
-    [profile.id, sharedRequests, updateSharedRequest],
+    (requestId) => runTaskAction(completeRequestApi, requestId),
+    [runTaskAction],
+  )
+  const releaseTask = useCallback(
+    (requestId, reason = '') =>
+      runTaskAction(releaseRequestApi, requestId, reason),
+    [runTaskAction],
   )
 
-  const markNotificationRead = useCallback((notificationId) => {
-    setNotifications((current) =>
-      current.map((notification) =>
-        notification.id === notificationId
-          ? { ...notification, read: true }
-          : notification,
-      ),
-    )
-  }, [])
+  const updateProfile = useCallback(
+    async (nextProfile) => {
+      const updated = await updateVolunteerProfile({
+        bio: nextProfile.introduction,
+        skills: nextProfile.categories,
+        availability: nextProfile.availabilityData,
+        serviceLocation: {
+          city: nextProfile.city,
+          state: nextProfile.state,
+          pincode: nextProfile.pinCode,
+        },
+      })
+      const mapped = mapVolunteer(updated)
+      setProfile(mapped)
+      return mapped
+    },
+    [],
+  )
 
-  const markAllNotificationsRead = useCallback(() => {
-    setNotifications((current) =>
-      current.map((notification) =>
-        notification.read ? notification : { ...notification, read: true },
-      ),
-    )
-  }, [])
-
-  const updateProfile = useCallback((nextProfile) => {
-    setProfile((current) => ({ ...current, ...nextProfile }))
-  }, [])
-
+  const requests = useMemo(
+    () => [...availableRequests, ...myTasks],
+    [availableRequests, myTasks],
+  )
   const value = useMemo(
     () => ({
       profile,
+      applicationStatus,
+      applicationDetails,
       requests,
       availableRequests,
       myTasks,
-      notifications,
-      activity,
+      notifications: [],
+      activity: [],
       stats,
-      unreadNotificationCount,
+      unreadNotificationCount: 0,
+      loading,
+      error,
+      refresh,
       acceptRequest,
       startTask,
       completeTask,
-      markNotificationRead,
-      markAllNotificationsRead,
+      releaseTask,
       updateProfile,
     }),
     [
       profile,
+      applicationStatus,
+      applicationDetails,
       requests,
       availableRequests,
       myTasks,
-      notifications,
-      activity,
       stats,
-      unreadNotificationCount,
+      loading,
+      error,
+      refresh,
       acceptRequest,
       startTask,
       completeTask,
-      markNotificationRead,
-      markAllNotificationsRead,
+      releaseTask,
       updateProfile,
     ],
   )
@@ -299,7 +202,6 @@ export function VolunteerDemoProvider({ children }) {
   )
 }
 
-// Keep the hook separate from the provider for React Fast Refresh.
 // eslint-disable-next-line react-refresh/only-export-components
 export function useVolunteerDemo() {
   const context = useContext(VolunteerDemoContext)

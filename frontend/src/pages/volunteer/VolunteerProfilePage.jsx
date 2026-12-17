@@ -1,22 +1,75 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
+import { useDemoSession } from '../../context/DemoSessionContext.jsx'
+import {
+  submitVolunteerApplication,
+  updateVolunteerAvailability,
+} from '../../services/volunteerService.js'
 import { useVolunteerDemo } from '../../context/VolunteerDemoContext.jsx'
-import { volunteerCategories } from '../../data/volunteer/volunteerProfile.js'
 import DashboardPageContent from '../../components/user-dashboard/DashboardPageContent.jsx'
+import ApiState from '../../components/common/ApiState.jsx'
 import Avatar from '../../components/ui/Avatar.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import Input from '../../components/ui/Input.jsx'
 import SectionHeading from '../../components/ui/SectionHeading.jsx'
-import Select from '../../components/ui/Select.jsx'
 import Textarea from '../../components/ui/Textarea.jsx'
 
+const categories = [
+  { value: 'grocery', label: 'Grocery Assistance' },
+  { value: 'transportation', label: 'Transportation' },
+  { value: 'elderly-care', label: 'Elderly Care' },
+  { value: 'other', label: 'Other Community Help' },
+]
+const days = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+]
+
 function VolunteerProfilePage() {
-  const { profile, updateProfile } = useVolunteerDemo()
-  const [values, setValues] = useState(profile)
+  const { user } = useDemoSession()
+  const {
+    profile,
+    applicationStatus,
+    applicationDetails,
+    updateProfile,
+    loading,
+    error,
+    refresh,
+  } = useVolunteerDemo()
+  const [values, setValues] = useState({
+    bio: '',
+    skills: [],
+    city: user?.city || '',
+    state: user?.state || '',
+    pinCode: user?.pincode || '',
+    days: [],
+    timeSlots: [],
+  })
   const [errors, setErrors] = useState({})
-  const [isEditing, setIsEditing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (profile) {
+        setValues({
+          bio: profile.introduction,
+          skills: profile.categories,
+          city: profile.city,
+          state: profile.state,
+          pinCode: profile.pinCode,
+          days: profile.availabilityData.days,
+          timeSlots: profile.availabilityData.timeSlots,
+        })
+      }
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [profile])
 
   function handleChange(event) {
     const { name, value } = event.target
@@ -24,47 +77,33 @@ function VolunteerProfilePage() {
     setErrors((current) => ({ ...current, [name]: '' }))
   }
 
-  function handleCategoryChange(category) {
+  function toggleValue(field, value) {
     setValues((current) => ({
       ...current,
-      categories: current.categories.includes(category)
-        ? current.categories.filter((item) => item !== category)
-        : [...current.categories, category],
+      [field]: current[field].includes(value)
+        ? current[field].filter((item) => item !== value)
+        : [...current[field], value],
     }))
-    setErrors((current) => ({ ...current, categories: '' }))
-  }
-
-  function validate() {
-    const nextErrors = {}
-    if (values.fullName.trim().length < 2) {
-      nextErrors.fullName = 'Enter at least 2 characters.'
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
-      nextErrors.email = 'Enter a valid email address.'
-    }
-    if (!/^[6-9]\d{9}$/.test(values.phone.replace(/\D/g, '').slice(-10))) {
-      nextErrors.phone = 'Enter a valid 10-digit Indian phone number.'
-    }
-    for (const field of ['address', 'city', 'state', 'availability']) {
-      if (!values[field].trim()) {
-        nextErrors[field] = 'This field is required.'
-      }
-    }
-    if (!/^\d{6}$/.test(values.pinCode.trim())) {
-      nextErrors.pinCode = 'Enter a 6-digit PIN code.'
-    }
-    if (values.categories.length === 0) {
-      nextErrors.categories = 'Select at least one assistance category.'
-    }
-    if (values.introduction.trim().length < 10) {
-      nextErrors.introduction = 'Enter at least 10 characters.'
-    }
-    return nextErrors
+    setErrors((current) => ({ ...current, [field]: '' }))
   }
 
   async function handleSubmit(event) {
     event.preventDefault()
-    const nextErrors = validate()
+    const nextErrors = {}
+    if (values.bio.trim().length < 10) {
+      nextErrors.bio = 'Enter at least 10 characters.'
+    }
+    if (values.skills.length === 0) {
+      nextErrors.skills = 'Select at least one assistance category.'
+    }
+    if (!values.city.trim()) nextErrors.city = 'Enter a city.'
+    if (!values.state.trim()) nextErrors.state = 'Enter a state.'
+    if (!/^\d{6}$/.test(values.pinCode.trim())) {
+      nextErrors.pinCode = 'Enter a 6-digit PIN code.'
+    }
+    if (values.days.length === 0) {
+      nextErrors.days = 'Select at least one available day.'
+    }
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) {
       toast.error('Please correct the highlighted fields.')
@@ -72,221 +111,204 @@ function VolunteerProfilePage() {
     }
 
     setIsSaving(true)
-    await new Promise((resolve) => setTimeout(resolve, 300))
-    const updatedProfile = {
-      ...values,
-      fullName: values.fullName.trim(),
-      email: values.email.trim(),
-      phone: values.phone.trim(),
-      address: values.address.trim(),
-      city: values.city.trim(),
-      state: values.state.trim(),
-      pinCode: values.pinCode.trim(),
-      availability: values.availability.trim(),
-      introduction: values.introduction.trim(),
+    try {
+      if (profile) {
+        await updateProfile({
+          introduction: values.bio.trim(),
+          categories: values.skills,
+          city: values.city.trim(),
+          state: values.state.trim(),
+          pinCode: values.pinCode.trim(),
+          availabilityData: {
+            days: values.days,
+            timeSlots: values.timeSlots,
+          },
+        })
+      } else {
+        await submitVolunteerApplication({
+          bio: values.bio.trim(),
+          skills: values.skills,
+          serviceLocation: {
+            city: values.city.trim(),
+            state: values.state.trim(),
+            pincode: values.pinCode.trim(),
+          },
+        })
+        await updateVolunteerAvailability({
+          days: values.days,
+          timeSlots: values.timeSlots,
+        })
+        await refresh()
+      }
+      toast.success(
+        profile
+          ? 'Your volunteer profile has been updated.'
+          : 'Your application has been submitted for review.',
+      )
+    } catch (requestError) {
+      toast.error(requestError.message)
+    } finally {
+      setIsSaving(false)
     }
-    updateProfile(updatedProfile)
-    setValues(updatedProfile)
-    setIsSaving(false)
-    setIsEditing(false)
-    toast.success('Profile updated in this demo session only.')
   }
 
-  function handleCancel() {
-    setValues(profile)
-    setErrors({})
-    setIsEditing(false)
+  if (loading || error) {
+    return (
+      <DashboardPageContent>
+        <ApiState error={error} loading={loading} onRetry={refresh} />
+      </DashboardPageContent>
+    )
+  }
+
+  if (applicationStatus === 'pending') {
+    return (
+      <DashboardPageContent className="max-w-3xl">
+        <SectionHeading
+          title="Volunteer Application"
+          description="Your application has been submitted."
+        />
+        <Card padding="lg">
+          <h2 className="font-semibold text-main-text">
+            Awaiting administrator review
+          </h2>
+          <p className="mt-2 text-sm leading-6 text-secondary-text">
+            Your application was submitted
+            {applicationDetails?.applicationSubmittedAt
+              ? ` on ${new Date(applicationDetails.applicationSubmittedAt).toLocaleDateString()}`
+              : ''}
+            . Approved volunteers can access service requests.
+          </p>
+        </Card>
+      </DashboardPageContent>
+    )
   }
 
   return (
-    <DashboardPageContent>
+    <DashboardPageContent className="max-w-5xl">
       <SectionHeading
-        title="My Profile"
-        description="Keep your volunteer information and availability up to date."
-        action={
-          !isEditing && (
-            <Button onClick={() => setIsEditing(true)}>Edit Profile</Button>
-          )
+        title="My Volunteer Profile"
+        description={
+          profile
+            ? 'Manage the volunteer application details and service availability.'
+            : 'Complete the volunteer application for administrator review.'
         }
       />
-      <Card as="form" onSubmit={handleSubmit} noValidate>
-        <div className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-center">
-          <Avatar name={values.fullName} size="xl" />
-          <div>
-            <h2 className="text-lg font-semibold text-main-text">
-              {values.fullName}
-            </h2>
-            <p className="text-sm text-secondary-text">CareBridge Volunteer</p>
-            <p className="mt-1 text-xs text-secondary-text">
-              Your profile is a fictional demo and is stored in memory only.
-            </p>
-          </div>
+      <Card className="flex items-center gap-4" padding="md">
+        <Avatar name={user?.name || ''} size="xl" />
+        <div>
+          <h2 className="font-semibold text-main-text">{user?.name}</h2>
+          <p className="text-sm text-secondary-text">{user?.email}</p>
+          <p className="mt-1 text-xs text-secondary-text">
+            Account name and contact details are managed in your account
+            settings.
+          </p>
         </div>
-
-        <section className="mt-6">
-          <h3 className="text-base font-semibold text-main-text">
-            Personal Information
-          </h3>
-          <div className="mt-4 grid gap-5 sm:grid-cols-2">
-            <Input
-              autoComplete="name"
-              disabled={!isEditing || isSaving}
-              error={errors.fullName}
-              label="Full Name"
-              name="fullName"
-              onChange={handleChange}
-              required
-              value={values.fullName}
-            />
-            <Input
-              autoComplete="email"
-              disabled={!isEditing || isSaving}
-              error={errors.email}
-              label="Email"
-              name="email"
-              onChange={handleChange}
-              required
-              type="email"
-              value={values.email}
-            />
-            <Input
-              autoComplete="tel"
-              disabled={!isEditing || isSaving}
-              error={errors.phone}
-              label="Phone"
-              name="phone"
-              onChange={handleChange}
-              required
-              type="tel"
-              value={values.phone}
-            />
-            <Input
-              autoComplete="street-address"
-              disabled={!isEditing || isSaving}
-              error={errors.address}
-              label="Address"
-              name="address"
-              onChange={handleChange}
-              required
-              value={values.address}
-            />
-            <Input
-              autoComplete="address-level2"
-              disabled={!isEditing || isSaving}
-              error={errors.city}
-              label="City"
-              name="city"
-              onChange={handleChange}
-              required
-              value={values.city}
-            />
-            <Input
-              autoComplete="address-level1"
-              disabled={!isEditing || isSaving}
-              error={errors.state}
-              label="State"
-              name="state"
-              onChange={handleChange}
-              required
-              value={values.state}
-            />
-            <Input
-              autoComplete="postal-code"
-              disabled={!isEditing || isSaving}
-              error={errors.pinCode}
-              inputMode="numeric"
-              label="PIN Code"
-              maxLength={6}
-              name="pinCode"
-              onChange={handleChange}
-              required
-              value={values.pinCode}
-            />
-          </div>
-        </section>
-
-        <section className="mt-8 border-t border-border pt-6">
-          <h3 className="text-base font-semibold text-main-text">
-            Volunteer Information
-          </h3>
-          <fieldset className="mt-4">
-            <legend className="text-sm font-medium text-main-text">
-              Assistance Categories
-              <span aria-hidden="true" className="ml-1 text-red-700">
-                *
-              </span>
-            </legend>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {volunteerCategories.map((category) => (
-                <label
-                  className={`flex items-center gap-2 rounded-control border border-border p-3 text-sm ${
-                    isEditing ? 'cursor-pointer' : 'opacity-75'
-                  }`}
-                  key={category}
-                >
-                  <input
-                    checked={values.categories.includes(category)}
-                    disabled={!isEditing || isSaving}
-                    onChange={() => handleCategoryChange(category)}
-                    type="checkbox"
-                  />
-                  {category}
-                </label>
-              ))}
-            </div>
-            {errors.categories && (
-              <p className="mt-2 text-sm text-red-700" role="alert">
-                {errors.categories}
-              </p>
-            )}
-          </fieldset>
-          <div className="mt-5 grid gap-5 sm:grid-cols-2">
-            <Select
-              disabled={!isEditing || isSaving}
-              error={errors.availability}
-              label="Availability"
-              name="availability"
-              onChange={handleChange}
-              required
-              value={values.availability}
-            >
-              <option value="">Select availability</option>
-              <option value="Weekdays">Weekdays</option>
-              <option value="Weekends">Weekends</option>
-              <option value="Flexible">Flexible</option>
-            </Select>
-            <Textarea
-              disabled={!isEditing || isSaving}
-              error={errors.introduction}
-              label="Short Introduction"
-              name="introduction"
-              onChange={handleChange}
-              required
-              rows={4}
-              value={values.introduction}
-            />
-          </div>
-        </section>
-
-        {isEditing && (
-          <div className="mt-7 flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:justify-end">
-            <Button
-              disabled={isSaving}
-              onClick={handleCancel}
-              type="button"
-              variant="outline"
-            >
-              Cancel
-            </Button>
-            <Button
-              loading={isSaving}
-              loadingLabel="Saving"
-              type="submit"
-            >
-              Save Changes
-            </Button>
-          </div>
+      </Card>
+      <Card as="form" noValidate onSubmit={handleSubmit}>
+        {applicationStatus === 'rejected' && applicationDetails?.rejectionReason && (
+          <p className="mb-5 rounded-control border border-border bg-background p-3 text-sm text-secondary-text">
+            Previous review: {applicationDetails.rejectionReason}
+          </p>
         )}
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Input
+            error={errors.city}
+            label="Service Area City"
+            name="city"
+            onChange={handleChange}
+            required
+            value={values.city}
+          />
+          <Input
+            error={errors.state}
+            label="Service Area State"
+            name="state"
+            onChange={handleChange}
+            required
+            value={values.state}
+          />
+          <Input
+            error={errors.pinCode}
+            inputMode="numeric"
+            label="Service Area PIN Code"
+            maxLength={6}
+            name="pinCode"
+            onChange={handleChange}
+            required
+            value={values.pinCode}
+          />
+          <Textarea
+            className="sm:col-span-2"
+            error={errors.bio}
+            label="Short Introduction"
+            maxLength={2000}
+            name="bio"
+            onChange={handleChange}
+            required
+            rows={4}
+            value={values.bio}
+          />
+        </div>
+        <fieldset className="mt-6">
+          <legend className="text-sm font-medium text-main-text">
+            Assistance Categories
+          </legend>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            {categories.map((category) => (
+              <label
+                className="flex min-h-11 items-center gap-2 rounded-control border border-border px-3 text-sm text-main-text"
+                key={category.value}
+              >
+                <input
+                  checked={values.skills.includes(category.value)}
+                  disabled={isSaving}
+                  onChange={() => toggleValue('skills', category.value)}
+                  type="checkbox"
+                />
+                {category.label}
+              </label>
+            ))}
+          </div>
+          {errors.skills && (
+            <p className="mt-2 text-sm text-red-700" role="alert">
+              {errors.skills}
+            </p>
+          )}
+        </fieldset>
+        <fieldset className="mt-6">
+          <legend className="text-sm font-medium text-main-text">
+            Available Days
+          </legend>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {days.map((day) => (
+              <label
+                className="flex min-h-11 items-center gap-2 rounded-control border border-border px-3 text-sm text-main-text"
+                key={day}
+              >
+                <input
+                  checked={values.days.includes(day)}
+                  disabled={isSaving}
+                  onChange={() => toggleValue('days', day)}
+                  type="checkbox"
+                />
+                {day}
+              </label>
+            ))}
+          </div>
+          {errors.days && (
+            <p className="mt-2 text-sm text-red-700" role="alert">
+              {errors.days}
+            </p>
+          )}
+        </fieldset>
+        <Button
+          className="mt-7"
+          loading={isSaving}
+          loadingLabel={profile ? 'Saving profile' : 'Submitting application'}
+          type="submit"
+        >
+          {profile ? 'Save Volunteer Profile' : 'Submit Application'}
+        </Button>
       </Card>
     </DashboardPageContent>
   )

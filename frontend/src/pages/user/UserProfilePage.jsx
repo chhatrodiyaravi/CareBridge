@@ -4,9 +4,18 @@ import DashboardPageContent from '../../components/user-dashboard/DashboardPageC
 import ProfileForm from '../../components/user-dashboard/ProfileForm.jsx'
 import Avatar from '../../components/ui/Avatar.jsx'
 import Card from '../../components/ui/Card.jsx'
+import ApiState from '../../components/common/ApiState.jsx'
 
 function UserProfilePage() {
-  const { profile } = useUserDemo()
+  const { profile, loading, error, refresh } = useUserDemo()
+
+  if (loading || error) {
+    return (
+      <DashboardPageContent className="max-w-5xl">
+        <ApiState error={error} loading={loading} onRetry={refresh} />
+      </DashboardPageContent>
+    )
+  }
 
   return (
     <DashboardPageContent className="max-w-5xl">
@@ -31,10 +40,6 @@ function UserProfilePage() {
         </div>
       </Card>
       <ProfileForm />
-      <p className="text-xs leading-5 text-secondary-text">
-        Profile edits exist only in the current React session. No profile data is
-        sent to a backend or saved in browser storage.
-      </p>
     </DashboardPageContent>
   )
 }

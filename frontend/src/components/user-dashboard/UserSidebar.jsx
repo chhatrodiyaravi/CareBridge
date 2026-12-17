@@ -28,11 +28,15 @@ function UserSidebar({ mobile = false, onNavigate }) {
   const { profile } = useUserDemo()
   const { signOut } = useDemoSession()
 
-  function handleLogout() {
-    signOut()
-    toast('Demo session ended.')
-    navigate('/login?role=user', { replace: true })
-    onNavigate?.()
+  async function handleLogout() {
+    try {
+      await signOut()
+      toast.success('You have been logged out.')
+      navigate('/login?role=user', { replace: true })
+      onNavigate?.()
+    } catch (requestError) {
+      toast.error(requestError.message)
+    }
   }
 
   const signOutAction = (
@@ -57,9 +61,9 @@ function UserSidebar({ mobile = false, onNavigate }) {
         <div className="border-t border-border p-4 md:hidden">
           <div className="mb-3">
             <p className="truncate text-sm font-medium text-main-text">
-              {profile.fullName}
+              {profile?.fullName}
             </p>
-            <p className="text-xs text-secondary-text">User demo account</p>
+            <p className="text-xs text-secondary-text">CareBridge account</p>
           </div>
           {signOutAction}
         </div>

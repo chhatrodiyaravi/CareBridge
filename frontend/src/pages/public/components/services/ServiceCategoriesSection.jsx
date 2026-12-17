@@ -3,9 +3,12 @@ import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Card, SectionHeading } from '../../../../components/ui/index.js'
 import Reveal from '../../../../components/common/Reveal.jsx'
-import { services } from '../../../../data/servicesPageData.js'
+import ApiState from '../../../../components/common/ApiState.jsx'
+import { useServices } from '../../../../context/ServiceContext.jsx'
 
 function ServiceCategoriesSection() {
+  const { services, loading, error, refresh } = useServices()
+
   return (
     <section
       id="services"
@@ -20,6 +23,16 @@ function ServiceCategoriesSection() {
             description="Choose a service to find out how a nearby volunteer may be able to help."
           />
         </Reveal>
+        <ApiState className="mt-8" error={error} loading={loading} onRetry={refresh} />
+        {!loading && !error && services.length === 0 && (
+          <Card className="mt-8 text-center" padding="lg">
+            <h3 className="font-semibold text-main-text">No services available</h3>
+            <p className="mt-2 text-sm text-secondary-text">
+              Please check back later for community assistance services.
+            </p>
+          </Card>
+        )}
+        {!loading && !error && services.length > 0 && (
         <div className="mt-8 grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 xl:mt-9 xl:grid-cols-3">
           {services.map((service, index) => (
             <Reveal className="h-full" key={service.id} delay={index * 0.04}>
@@ -31,16 +44,25 @@ function ServiceCategoriesSection() {
                 className="group flex h-full items-center gap-4 p-3 sm:p-4"
               >
                 <div className="aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-control bg-soft-green">
-                  <img
-                    src={service.image}
-                    alt={service.imageAlt}
-                    width="900"
-                    height="675"
-                    loading="lazy"
-                    decoding="async"
-                    data-image-reveal
-                    className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-                  />
+                  {service.imageUrl ? (
+                    <img
+                      src={service.imageUrl}
+                      alt={service.title}
+                      width="900"
+                      height="675"
+                      loading="lazy"
+                      decoding="async"
+                      data-image-reveal
+                      className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                    />
+                  ) : (
+                    <span className="flex h-full items-center justify-center text-primary">
+                      {createElement(service.icon, {
+                        size: 28,
+                        'aria-hidden': true,
+                      })}
+                    </span>
+                  )}
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col">
                   <div className="flex items-center gap-3">
@@ -55,10 +77,10 @@ function ServiceCategoriesSection() {
                     </h3>
                   </div>
                   <p className="mt-2 text-sm leading-5 text-secondary-text">
-                    {service.description}
+                    {service.shortDescription}
                   </p>
                   <Link
-                    to={`/auth/request-help?category=${service.requestCategory}`}
+                    to={`/services/${encodeURIComponent(service.slug)}`}
                     aria-label={`Request help with ${service.title}`}
                     className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-sm text-sm font-semibold text-primary transition-colors hover:text-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   >
@@ -70,6 +92,7 @@ function ServiceCategoriesSection() {
             </Reveal>
           ))}
         </div>
+        )}
       </div>
     </section>
   )

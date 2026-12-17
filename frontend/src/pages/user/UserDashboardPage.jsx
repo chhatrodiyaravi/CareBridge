@@ -10,8 +10,8 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { userServiceCategories } from '../../data/user/serviceCategories.js'
 import { useUserDemo } from '../../context/UserDemoContext.jsx'
+import { useServices } from '../../context/ServiceContext.jsx'
 import DashboardPageContent from '../../components/user-dashboard/DashboardPageContent.jsx'
 import RequestTable from '../../components/user-dashboard/RequestTable.jsx'
 import StatsCard from '../../components/user-dashboard/StatsCard.jsx'
@@ -19,9 +19,12 @@ import Reveal from '../../components/common/Reveal.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import SectionHeading from '../../components/ui/SectionHeading.jsx'
+import ApiState from '../../components/common/ApiState.jsx'
+import EmptyState from '../../components/ui/EmptyState.jsx'
 
 function UserDashboardPage() {
-  const { profile, requests, stats } = useUserDemo()
+  const { profile, requests, stats, loading, error, refresh } = useUserDemo()
+  const { services } = useServices()
   const recentRequests = [...requests]
     .sort((first, second) =>
       second.submissionDate.localeCompare(first.submissionDate),
@@ -53,6 +56,14 @@ function UserDashboardPage() {
     },
   ]
 
+  if (loading || error) {
+    return (
+      <DashboardPageContent>
+        <ApiState error={error} loading={loading} onRetry={refresh} />
+      </DashboardPageContent>
+    )
+  }
+
   return (
     <DashboardPageContent>
       <Reveal>
@@ -68,11 +79,6 @@ function UserDashboardPage() {
             <p className="mt-2 max-w-xl text-sm leading-6 text-secondary-text">
               Your community is here to support you. Manage your assistance
               requests and stay updated on their progress.
-            </p>
-            <p className="mt-3 text-xs leading-5 text-secondary-text">
-              Demo data: this dashboard uses sample profile, request and
-              notification records. Changes stay in memory and are not sent to
-              a service.
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-4">
@@ -186,24 +192,25 @@ function UserDashboardPage() {
           title="Popular Assistance"
           description="Start a request with one of these common categories."
         />
+        {services.length > 0 ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {userServiceCategories.slice(0, 3).map((category) => {
-            const Icon = category.icon
+          {services.slice(0, 3).map((service) => {
+            const Icon = service.icon
             return (
-              <Card className="flex items-start gap-4" key={category.id} padding="md">
+              <Card className="flex items-start gap-4" key={service.id} padding="md">
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-control bg-soft-green text-primary">
                   <Icon aria-hidden="true" className="h-5 w-5" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <h3 className="font-semibold text-main-text">
-                    {category.title}
+                    {service.title}
                   </h3>
                   <p className="mt-1 text-sm leading-5 text-secondary-text">
-                    {category.description}
+                    {service.shortDescription}
                   </p>
                   <Link
                     className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary hover:text-primary-dark"
-                    to={`/user/requests/new?category=${encodeURIComponent(category.requestCategory)}`}
+                    to={`/user/requests/new?service=${encodeURIComponent(service.id)}`}
                   >
                     Request this help
                     <ArrowRight aria-hidden="true" className="h-4 w-4" />
@@ -213,6 +220,13 @@ function UserDashboardPage() {
             )
           })}
         </div>
+        ) : (
+          <EmptyState
+            title="No services available"
+            description="Services will appear here when the backend has active listings."
+            action={<Button as={Link} to="/user/services" variant="outline">Browse Services</Button>}
+          />
+        )}
       </section>
     </DashboardPageContent>
   )

@@ -13,7 +13,7 @@ function getPageDetails(pathname) {
     return { title: 'Overview', description: 'CareBridge platform overview.' }
   }
   if (pathname === '/admin/users') {
-    return { title: 'Manage Users', description: 'Review demo user accounts.' }
+    return { title: 'Manage Users', description: 'Review CareBridge user accounts.' }
   }
   if (pathname.startsWith('/admin/users/')) {
     return { title: 'User Details', description: 'Review the account and request history.' }
@@ -27,19 +27,22 @@ function getPageDetails(pathname) {
   if (pathname === '/admin/requests') {
     return { title: 'Assistance Requests', description: 'Monitor request status and assignments.' }
   }
+  if (pathname === '/admin/services') {
+    return { title: 'Manage Services', description: 'Manage published service listings.' }
+  }
   if (pathname.startsWith('/admin/requests/')) {
     return { title: 'Request Details', description: 'Review request history and update its status.' }
   }
   if (pathname === '/admin/reports') {
-    return { title: 'Reports & Issues', description: 'Review sample reports and internal notes.' }
+    return { title: 'Reports & Issues', description: 'Report management is not available in the backend yet.' }
   }
   if (pathname === '/admin/activity') {
-    return { title: 'Activity Logs', description: 'A chronological view of demo platform activity.' }
+    return { title: 'Activity Logs', description: 'Activity logs are not available in the backend yet.' }
   }
   if (pathname === '/admin/profile') {
-    return { title: 'My Profile', description: 'Manage your demo administrator profile.' }
+    return { title: 'My Profile', description: 'View your administrator account details.' }
   }
-  return { title: 'Admin Dashboard', description: 'CareBridge administration demo.' }
+  return { title: 'Admin Dashboard', description: 'CareBridge administration.' }
 }
 
 function AdminHeader({ onMenuClick, onLogout }) {
@@ -173,9 +176,9 @@ function AdminHeader({ onMenuClick, onLogout }) {
           onClick={() => setProfileMenuOpen((isOpen) => !isOpen)}
           type="button"
         >
-          <Avatar name={profile.fullName} size="sm" />
+          <Avatar name={profile?.fullName || ''} size="sm" />
           <span className="hidden max-w-36 truncate text-sm font-medium sm:block">
-            {profile.fullName}
+            {profile?.fullName}
           </span>
         </button>
         {profileMenuOpen && (

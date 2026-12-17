@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Search, SearchX, SlidersHorizontal } from 'lucide-react'
 import { useVolunteerDemo } from '../../context/VolunteerDemoContext.jsx'
-import { volunteerCategories } from '../../data/volunteer/volunteerProfile.js'
 import DashboardPageContent from '../../components/user-dashboard/DashboardPageContent.jsx'
 import VolunteerRequestCard from '../../components/volunteer-dashboard/VolunteerRequestCard.jsx'
 import Button from '../../components/ui/Button.jsx'
@@ -10,11 +9,12 @@ import EmptyState from '../../components/ui/EmptyState.jsx'
 import Pagination from '../../components/ui/Pagination.jsx'
 import Select from '../../components/ui/Select.jsx'
 import SectionHeading from '../../components/ui/SectionHeading.jsx'
+import ApiState from '../../components/common/ApiState.jsx'
 
 const pageSize = 5
 
 function VolunteerRequestsPage() {
-  const { availableRequests } = useVolunteerDemo()
+  const { availableRequests, loading, error, refresh } = useVolunteerDemo()
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('')
   const [city, setCity] = useState('')
@@ -24,6 +24,10 @@ function VolunteerRequestsPage() {
 
   const cities = useMemo(
     () => [...new Set(availableRequests.map((request) => request.city))].sort(),
+    [availableRequests],
+  )
+  const categories = useMemo(
+    () => [...new Set(availableRequests.map((request) => request.category))].sort(),
     [availableRequests],
   )
 
@@ -69,6 +73,9 @@ function VolunteerRequestsPage() {
         title="Browse Assistance Requests"
         description="Explore pending requests from community members. Accept only the tasks you can comfortably support."
       />
+      <ApiState error={error} loading={loading} onRetry={refresh} />
+      {!loading && !error && (
+      <>
       <Card as="section" aria-label="Search and filter requests" padding="md">
         <div className="mb-4 flex items-center gap-2 text-sm font-medium text-main-text">
           <SlidersHorizontal
@@ -106,7 +113,7 @@ function VolunteerRequestsPage() {
             value={category}
           >
             <option value="">All categories</option>
-            {volunteerCategories.map((item) => (
+            {categories.map((item) => (
               <option key={item} value={item}>
                 {item}
               </option>
@@ -193,10 +200,8 @@ function VolunteerRequestsPage() {
           title="No matching requests"
         />
       )}
-      <p className="text-xs leading-5 text-secondary-text">
-        Only requests with Pending status that have not been accepted are shown.
-        Sample data is fictional and kept in memory for this demo.
-      </p>
+      </>
+      )}
     </DashboardPageContent>
   )
 }

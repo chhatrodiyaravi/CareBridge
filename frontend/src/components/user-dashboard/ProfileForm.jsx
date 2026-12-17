@@ -22,14 +22,7 @@ function ProfileForm() {
     if (values.fullName.trim().length < 2) {
       nextErrors.fullName = 'Enter at least 2 characters.'
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
-      nextErrors.email = 'Enter a valid email address.'
-    }
-    const isPlaceholderPhone = values.phone.trim() === '+91 XXXXX XXXXX'
-    if (
-      !isPlaceholderPhone &&
-      !/^[6-9]\d{9}$/.test(values.phone.replace(/\D/g, '').slice(-10))
-    ) {
+    if (!/^[6-9]\d{9}$/.test(values.phone.replace(/\D/g, '').slice(-10))) {
       nextErrors.phone = 'Enter a valid 10-digit Indian phone number.'
     }
     if (!values.address.trim()) {
@@ -58,19 +51,23 @@ function ProfileForm() {
     }
 
     setIsSaving(true)
-    await new Promise((resolve) => setTimeout(resolve, 350))
-    updateProfile({
-      ...values,
-      fullName: values.fullName.trim(),
-      email: values.email.trim(),
-      phone: values.phone.trim(),
-      address: values.address.trim(),
-      city: values.city.trim(),
-      state: values.state.trim(),
-      pinCode: values.pinCode.trim(),
-    })
-    toast.success('Profile updated in this demo session only.')
-    setIsSaving(false)
+    try {
+      const updatedProfile = await updateProfile({
+        ...values,
+        fullName: values.fullName.trim(),
+        phone: values.phone.trim(),
+        address: values.address.trim(),
+        city: values.city.trim(),
+        state: values.state.trim(),
+        pinCode: values.pinCode.trim(),
+      })
+      setValues(updatedProfile)
+      toast.success('Your profile has been updated.')
+    } catch (requestError) {
+      toast.error(requestError.message)
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   function handleCancel() {
@@ -85,7 +82,7 @@ function ProfileForm() {
           Personal Information
         </h2>
         <p className="mt-1 text-sm text-secondary-text">
-          These sample details are kept in memory only for this demo.
+          Update the contact and location details associated with your account.
         </p>
       </div>
       <div className="mt-6 grid gap-5 sm:grid-cols-2">
@@ -104,6 +101,7 @@ function ProfileForm() {
           label="Email Address"
           name="email"
           onChange={handleChange}
+          disabled
           required
           type="email"
           value={values.email}

@@ -52,11 +52,15 @@ function UserHeader({ onMenuClick }) {
           { label: page.title },
         ]
 
-  function handleLogout() {
-    signOut()
+  async function handleLogout() {
     setProfileMenuOpen(false)
-    toast('Demo session ended.')
-    navigate('/login?role=user', { replace: true })
+    try {
+      await signOut()
+      toast.success('You have been logged out.')
+      navigate('/login?role=user', { replace: true })
+    } catch (requestError) {
+      toast.error(requestError.message)
+    }
   }
 
   const actions = (
@@ -96,9 +100,9 @@ function UserHeader({ onMenuClick }) {
           onClick={() => setProfileMenuOpen((isOpen) => !isOpen)}
           type="button"
         >
-          <Avatar name={profile.fullName} size="sm" />
+          <Avatar name={profile?.fullName || ''} size="sm" />
           <span className="hidden max-w-32 truncate text-sm font-medium sm:block">
-            {profile.fullName}
+            {profile?.fullName}
           </span>
         </button>
         {profileMenuOpen && (

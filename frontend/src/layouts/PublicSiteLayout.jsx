@@ -2,7 +2,7 @@ import { ArrowRight } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import BrandLogo from '../components/ui/BrandLogo.jsx'
 import { PublicFooter, PublicHeader } from '../components/layout/index.js'
-import { services } from '../data/servicesPageData.js'
+import { useServices } from '../context/ServiceContext.jsx'
 
 const navigationLinks = [
   { label: 'Home', section: 'home' },
@@ -15,16 +15,6 @@ const navigationLinks = [
 const navLinkClass =
   'relative rounded-control px-3 py-2 text-sm font-medium transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:origin-left after:rounded-full after:bg-primary after:transition-transform after:duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 
-const featuredServiceIds = new Set([
-  'grocery-assistance',
-  'transportation',
-  'daily-life-support',
-  'other-community-help',
-])
-const footerServices = services.filter((service) =>
-  featuredServiceIds.has(service.id),
-)
-
 function getSectionHref(section, isHomePage, isServicesPage) {
   const isLocalSection =
     section === 'contact' ||
@@ -35,6 +25,7 @@ function getSectionHref(section, isHomePage, isServicesPage) {
 }
 
 function PublicSiteLayout({ children }) {
+  const { services } = useServices()
   const { pathname } = useLocation()
   const isHomePage = pathname === '/'
   const isAboutPage = pathname === '/about'
@@ -156,16 +147,26 @@ function PublicSiteLayout({ children }) {
               Our services
             </h2>
             <ul className="mt-4 space-y-3 text-sm">
-              {footerServices.map((service) => (
+              {services.map((service) => (
                 <li key={service.id}>
                   <Link
-                    to={`/services#${service.id}`}
+                    to={`/services/${encodeURIComponent(service.slug)}`}
                     className="rounded-sm text-secondary-text transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   >
                     {service.title}
                   </Link>
                 </li>
               ))}
+              {services.length === 0 && (
+                <li>
+                  <Link
+                    to="/services"
+                    className="rounded-sm text-secondary-text transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  >
+                    Browse available services
+                  </Link>
+                </li>
+              )}
             </ul>
           </nav>
 

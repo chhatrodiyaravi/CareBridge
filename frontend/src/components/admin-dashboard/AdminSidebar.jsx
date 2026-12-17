@@ -7,6 +7,7 @@ import {
   UserRound,
   Users,
   UserRoundCog,
+  BriefcaseBusiness,
 } from 'lucide-react'
 import DashboardSidebar from '../layout/DashboardSidebar.jsx'
 import Button from '../ui/Button.jsx'
@@ -24,6 +25,11 @@ const navigationItems = [
     to: '/admin/requests',
     label: 'Assistance Requests',
     icon: ClipboardList,
+  },
+  {
+    to: '/admin/services',
+    label: 'Manage Services',
+    icon: BriefcaseBusiness,
   },
   {
     to: '/admin/reports',
@@ -62,9 +68,9 @@ function AdminSidebar({ mobile = false, onNavigate, onLogout }) {
         <div className="border-t border-border p-4 md:hidden">
           <div className="mb-3">
             <p className="truncate text-sm font-medium text-main-text">
-              {profile.fullName}
+              {profile?.fullName}
             </p>
-            <p className="text-xs text-secondary-text">Admin demo account</p>
+            <p className="text-xs text-secondary-text">Administrator account</p>
           </div>
           {logoutAction}
         </div>

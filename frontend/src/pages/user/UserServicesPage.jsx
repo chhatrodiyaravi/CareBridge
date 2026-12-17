@@ -1,25 +1,29 @@
 import { ArrowRight, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { userServiceCategories } from '../../data/user/serviceCategories.js'
 import DashboardPageContent from '../../components/user-dashboard/DashboardPageContent.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import Input from '../../components/ui/Input.jsx'
 import SectionHeading from '../../components/ui/SectionHeading.jsx'
+import ApiState from '../../components/common/ApiState.jsx'
+import { useServices } from '../../context/ServiceContext.jsx'
 
 function UserServicesPage() {
   const [search, setSearch] = useState('')
+  const { services, loading, error, refresh } = useServices()
   const filteredCategories = useMemo(() => {
     const query = search.trim().toLowerCase()
     if (!query) {
-      return userServiceCategories
+      return services
     }
 
-    return userServiceCategories.filter((category) =>
-      `${category.title} ${category.description}`.toLowerCase().includes(query),
+    return services.filter((service) =>
+      `${service.title} ${service.shortDescription} ${service.categoryLabel}`
+        .toLowerCase()
+        .includes(query),
     )
-  }, [search])
+  }, [services, search])
 
   return (
     <DashboardPageContent>
@@ -28,6 +32,7 @@ function UserServicesPage() {
           title="Find the Right Assistance"
           description="Browse available categories and choose the kind of everyday support you need."
         />
+        <ApiState className="mt-5" error={error} loading={loading} onRetry={refresh} />
         <div className="relative mt-5 max-w-lg">
           <Search
             aria-hidden="true"
@@ -48,7 +53,7 @@ function UserServicesPage() {
         aria-label="Assistance categories"
         className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
       >
-        {filteredCategories.map((category) => {
+        {!loading && !error && filteredCategories.map((category) => {
           const Icon = category.icon
           return (
             <Card className="flex flex-col" key={category.id} padding="lg">
@@ -59,12 +64,12 @@ function UserServicesPage() {
                 {category.title}
               </h2>
               <p className="mt-2 flex-1 text-sm leading-6 text-secondary-text">
-                {category.description}
+                {category.shortDescription}
               </p>
               <Button
                 as={Link}
                 className="mt-6 w-full"
-                to={`/user/requests/new?category=${encodeURIComponent(category.requestCategory)}`}
+                to={`/user/requests/new?service=${encodeURIComponent(category.id)}`}
                 variant="outline"
               >
                 Request this service
@@ -74,11 +79,17 @@ function UserServicesPage() {
           )
         })}
       </section>
-      {filteredCategories.length === 0 && (
+      {!loading && !error && filteredCategories.length === 0 && (
         <Card className="text-center" padding="lg">
-          <h2 className="font-semibold text-main-text">No categories found</h2>
+          <h2 className="font-semibold text-main-text">
+            {services.length === 0
+              ? 'No services available'
+              : 'No services found'}
+          </h2>
           <p className="mt-2 text-sm text-secondary-text">
-            Try a different search term.
+            {services.length === 0
+              ? 'There are no services available at the moment.'
+              : 'Try a different search term.'}
           </p>
         </Card>
       )}

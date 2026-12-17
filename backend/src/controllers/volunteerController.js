@@ -2,6 +2,9 @@ import mongoose from 'mongoose'
 import { matchedData } from 'express-validator'
 import User from '../models/User.js'
 import Volunteer from '../models/Volunteer.js'
+import Service from '../models/Service.js'
+import ServiceRequest from '../models/ServiceRequest.js'
+import { getRequestStatusCounts } from '../services/requestStats.js'
 import { toSafeVolunteer } from '../utils/safeVolunteer.js'
 
 function createHttpError(statusCode, message) {
@@ -216,17 +219,27 @@ export async function getVolunteerDashboard(req, res, next) {
       })
     }
 
+    const [activeServices, assignedCounts] = await Promise.all([
+      Service.find({ status: 'active' }).select('_id').lean(),
+      getRequestStatusCounts({ assignedVolunteer: req.user._id }),
+    ])
+    const availableRequests = await ServiceRequest.countDocuments({
+      status: 'pending',
+      user: { $ne: req.user._id },
+      service: { $in: activeServices.map(({ _id }) => _id) },
+    })
+
     return res.status(200).json({
       success: true,
       message: 'Volunteer dashboard retrieved.',
       data: {
         volunteer: toSafeVolunteer(volunteer, req.user),
         approvalStatus: volunteer.approvalStatus,
-        acceptedRequests: 0,
-        completedRequests: 0,
-        requestCountsAvailable: false,
-        requestMessage:
-          'Request counts are unavailable until the request module is implemented.',
+        availableRequests,
+        acceptedRequests: assignedCounts.accepted,
+        inProgressRequests: assignedCounts.in_progress,
+        completedRequests: assignedCounts.completed,
+        requestCountsAvailable: true,
       },
     })
   } catch (error) {

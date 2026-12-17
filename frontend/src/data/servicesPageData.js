@@ -1,79 +1,11 @@
 import {
-  CarFront,
   CheckCircle2,
   ClipboardList,
   HandHeart,
   HeartHandshake,
   MessageCircle,
-  Pill,
   Search,
-  ShoppingBasket,
-  Users,
 } from 'lucide-react'
-import { imageAssets } from './imageAssets.js'
-
-export const services = [
-  {
-    id: 'grocery-assistance',
-    title: 'Grocery Assistance',
-    description:
-      'Get help with grocery shopping and essential household purchases.',
-    requestCategory: 'groceries',
-    icon: ShoppingBasket,
-    image: imageAssets.services.categories.groceries,
-    imageAlt: 'Volunteers passing boxes of food supplies to community members',
-  },
-  {
-    id: 'transportation',
-    title: 'Transportation Assistance',
-    description:
-      'Find support for essential local travel and appointments.',
-    requestCategory: 'transportation',
-    icon: CarFront,
-    image: imageAssets.services.categories.transportation,
-    imageAlt: 'Older adults walking together outdoors',
-  },
-  {
-    id: 'medicine-pickup',
-    title: 'Medicine Pickup',
-    description:
-      'Get help collecting essential medicines from nearby pharmacies.',
-    requestCategory: 'medicine',
-    icon: Pill,
-    image: imageAssets.services.categories.medicine,
-    imageAlt: 'Healthcare professional using a phone beside a stethoscope',
-  },
-  {
-    id: 'daily-life-support',
-    title: 'Daily-Life Assistance',
-    description:
-      'Receive support with simple everyday activities and errands.',
-    requestCategory: 'daily-life',
-    icon: HandHeart,
-    image: imageAssets.services.categories.dailyAssistance,
-    imageAlt: 'A person cleaning a window as part of everyday home upkeep',
-  },
-  {
-    id: 'elderly-support',
-    title: 'Elderly Support',
-    description:
-      'Offer friendly assistance to elderly community members with everyday needs.',
-    requestCategory: 'elderly-support',
-    icon: HeartHandshake,
-    image: imageAssets.services.categories.elderlySupport,
-    imageAlt: 'An older adult receiving a vaccination from a healthcare worker',
-  },
-  {
-    id: 'other-community-help',
-    title: 'Other Community Help',
-    description:
-      'Request other practical assistance that can make everyday life easier.',
-    requestCategory: 'other',
-    icon: Users,
-    image: imageAssets.services.categories.other,
-    imageAlt: 'Community volunteers joining hands before a group activity',
-  },
-]
 
 export const serviceSteps = [
   {

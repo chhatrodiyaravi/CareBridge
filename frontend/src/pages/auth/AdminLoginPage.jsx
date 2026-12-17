@@ -13,23 +13,28 @@ import { isValidEmail } from '../../utils/authValidation.js'
 function AdminLoginPage() {
   const navigate = useNavigate()
   const { signIn } = useDemoSession()
-  const [values, setValues] = useState({ email: '', password: '' })
+  const [values, setValues] = useState({
+    email: '',
+    password: '',
+    rememberMe: false,
+  })
   const [errors, setErrors] = useState({})
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   function handleChange(event) {
-    const { name, value } = event.target
-    setValues((currentValues) => ({ ...currentValues, [name]: value }))
+    const { checked, name, type, value } = event.target
+    const nextValue = type === 'checkbox' ? checked : value
+    setValues((currentValues) => ({ ...currentValues, [name]: nextValue }))
 
     if (errors[name]) {
       setErrors((currentErrors) => ({
         ...currentErrors,
         [name]:
           name === 'email'
-            ? isValidEmail(value)
+            ? isValidEmail(nextValue)
               ? ''
               : 'Enter a valid admin email address.'
-            : value
+            : nextValue
               ? ''
               : 'Password is required.',
       }))
@@ -60,17 +65,35 @@ function AdminLoginPage() {
     }
 
     setIsSubmitting(true)
-    await new Promise((resolve) => setTimeout(resolve, 400))
-    signIn('admin')
-    toast.success('Admin demo session started. No real authentication occurred.')
-    setIsSubmitting(false)
-    navigate('/admin/dashboard', { replace: true })
+    try {
+      const user = await signIn({
+        email: values.email.trim(),
+        password: values.password,
+        rememberMe: values.rememberMe,
+      })
+      if (user.role !== 'admin') {
+        toast.error('This account does not have administrator access.')
+        navigate(
+          user.role === 'volunteer'
+            ? '/volunteer/dashboard'
+            : '/user/dashboard',
+          { replace: true },
+        )
+        return
+      }
+      toast.success('Welcome to CareBridge administration.')
+      navigate('/admin/dashboard', { replace: true })
+    } catch (requestError) {
+      toast.error(requestError.message)
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
     <AuthLayout
       imageUrl=""
-      visualDescription="This demo sign-in does not verify credentials or provide real admin security."
+      visualDescription="Sign in with an administrator account to manage the CareBridge platform."
       visualHeading="Platform administration"
       visualIcon={ShieldCheck}
     >
@@ -79,7 +102,7 @@ function AdminLoginPage() {
           Administrator Login
         </h1>
         <p className="mt-2 text-sm leading-6 text-secondary-text">
-          Demo only. No credentials are verified or saved.
+          Use your registered administrator credentials.
         </p>
       </div>
 
@@ -106,6 +129,17 @@ function AdminLoginPage() {
             value={values.password}
           />
         </div>
+        <label className="mt-5 flex items-center gap-2 text-sm text-main-text">
+          <input
+            checked={values.rememberMe}
+            className="size-4 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            disabled={isSubmitting}
+            name="rememberMe"
+            onChange={handleChange}
+            type="checkbox"
+          />
+          Remember me
+        </label>
         <Button
           className="mt-6 w-full"
           disabled={isSubmitting}

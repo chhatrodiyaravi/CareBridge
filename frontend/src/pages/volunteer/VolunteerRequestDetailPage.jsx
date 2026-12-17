@@ -18,26 +18,38 @@ import EmptyState from '../../components/ui/EmptyState.jsx'
 import Modal from '../../components/ui/Modal.jsx'
 import SectionHeading from '../../components/ui/SectionHeading.jsx'
 import Avatar from '../../components/ui/Avatar.jsx'
+import ApiState from '../../components/common/ApiState.jsx'
 
 function VolunteerRequestDetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { requests, acceptRequest } = useVolunteerDemo()
+  const { requests, profile, acceptRequest, loading, error, refresh } = useVolunteerDemo()
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [isAccepting, setIsAccepting] = useState(false)
   const request = requests.find((item) => item.id === id)
   const canAccept =
     request?.status === 'Pending' && request?.volunteerId === null
 
-  function handleAccept() {
-    const accepted = acceptRequest(id)
-    if (!accepted) {
+  async function handleAccept() {
+    setIsAccepting(true)
+    try {
+      await acceptRequest(id)
       setConfirmOpen(false)
-      toast.error('This request is no longer available.')
-      return
+      toast.success('Request accepted and added to My Tasks.')
+      navigate(`/volunteer/my-tasks/${id}`)
+    } catch (requestError) {
+      toast.error(requestError.message)
+    } finally {
+      setIsAccepting(false)
     }
-    setConfirmOpen(false)
-    toast.success('Request added to My Tasks.')
-    navigate(`/volunteer/my-tasks/${id}`)
+  }
+
+  if (loading || error) {
+    return (
+      <DashboardPageContent>
+        <ApiState error={error} loading={loading} onRetry={refresh} />
+      </DashboardPageContent>
+    )
   }
 
   if (!request) {
@@ -49,14 +61,14 @@ function VolunteerRequestDetailPage() {
               Browse Requests
             </Button>
           }
-          description="This request may have been removed from the demo data."
+          description="This request may have been removed or is no longer available."
           title="Request not found"
         />
       </DashboardPageContent>
     )
   }
 
-  const requesterFirstName = request.requesterName.split(/\s+/)[0]
+  const requesterFirstName = request.requesterName.split(/\s+/)[0] || 'Community member'
 
   return (
     <DashboardPageContent>
@@ -133,13 +145,13 @@ function VolunteerRequestDetailPage() {
                   {request.area}, {request.city}
                 </p>
                 <p className="mt-1 text-sm text-secondary-text">
-                  Address hidden for privacy: ••••••, {request.area}
+                  Exact address is shared only after a request is assigned.
                 </p>
               </div>
             </div>
             <p className="mt-4 flex items-center gap-2 text-xs text-secondary-text">
               <ShieldCheck aria-hidden="true" className="h-4 w-4 text-primary" />
-              Exact address and contact information are not shown in this demo.
+              Requester details are limited to protect privacy.
             </p>
           </Card>
         </div>
@@ -191,7 +203,7 @@ function VolunteerRequestDetailPage() {
                   This request has already been accepted and is no longer
                   available to other volunteers.
                 </p>
-                {request.volunteerId === 'volunteer-demo-ravi' && (
+                {request.volunteerId === profile?.userId && (
                   <Button
                     as={Link}
                     className="mt-5 w-full"
@@ -212,7 +224,7 @@ function VolunteerRequestDetailPage() {
       </div>
 
       <Modal
-        description="Accepting means you agree to help with this task at the requested time. This demo does not contact the requester."
+        description="Accepting assigns this service request to your volunteer account."
         onClose={() => setConfirmOpen(false)}
         open={confirmOpen}
         title="Accept this request?"
@@ -221,7 +233,9 @@ function VolunteerRequestDetailPage() {
           <Button onClick={() => setConfirmOpen(false)} variant="outline">
             Not now
           </Button>
-          <Button onClick={handleAccept}>Confirm Acceptance</Button>
+          <Button disabled={isAccepting} loading={isAccepting} loadingLabel="Accepting" onClick={handleAccept}>
+            Confirm Acceptance
+          </Button>
         </div>
       </Modal>
     </DashboardPageContent>

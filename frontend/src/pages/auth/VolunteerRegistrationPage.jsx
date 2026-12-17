@@ -1,26 +1,43 @@
 import { useState } from 'react'
 import toast from 'react-hot-toast'
 import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import AuthLayout from '../../components/auth/AuthLayout.jsx'
 import FormSection from '../../components/auth/FormSection.jsx'
 import RegistrationDetailsFields from '../../components/auth/RegistrationDetailsFields.jsx'
 import TermsCheckbox from '../../components/auth/TermsCheckbox.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
+import { useDemoSession } from '../../context/DemoSessionContext.jsx'
 import Select from '../../components/ui/Select.jsx'
 import Textarea from '../../components/ui/Textarea.jsx'
 import { validateRegistration } from '../../utils/registrationValidation.js'
+import {
+  submitVolunteerApplication,
+  updateVolunteerAvailability,
+} from '../../services/volunteerService.js'
 
 const assistanceCategories = [
-  'Grocery Assistance',
-  'Transportation',
-  'Medicine Pickup',
-  'Daily-Life Assistance',
-  'Elderly Support',
-  'Other Community Help',
+  { value: 'grocery', label: 'Grocery Assistance' },
+  { value: 'transportation', label: 'Transportation' },
+  { value: 'elderly-care', label: 'Elderly Care' },
+  { value: 'other', label: 'Other Community Help' },
 ]
 
 const availabilityOptions = ['Weekdays', 'Weekends', 'Flexible']
+const daysByAvailability = {
+  Weekdays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+  Weekends: ['Saturday', 'Sunday'],
+  Flexible: [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ],
+}
 
 const initialValues = {
   fullName: '',
@@ -39,9 +56,12 @@ const initialValues = {
 }
 
 function VolunteerRegistrationPage() {
+  const { register } = useDemoSession()
+  const navigate = useNavigate()
   const [values, setValues] = useState(initialValues)
   const [errors, setErrors] = useState({})
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [accountCreated, setAccountCreated] = useState(false)
 
   function updateValues(nextValues) {
     setValues(nextValues)
@@ -83,14 +103,47 @@ function VolunteerRegistrationPage() {
     }
 
     setIsSubmitting(true)
-    // Demo only: no account is created and no personal data is saved.
-    await new Promise((resolve) => setTimeout(resolve, 500))
-    toast.success(
-      'Demo complete. Backend registration is not connected; no account was created.',
-    )
-    setValues(initialValues)
-    setErrors({})
-    setIsSubmitting(false)
+    let hasCreatedAccount = accountCreated
+    try {
+      if (!hasCreatedAccount) {
+        await register({
+          name: values.fullName.trim(),
+          email: values.email.trim(),
+          password: values.password,
+          phone: values.phone.trim(),
+          address: values.address.trim(),
+          city: values.city.trim(),
+          state: values.state.trim(),
+          pincode: values.pinCode.trim(),
+          role: 'volunteer',
+        })
+        hasCreatedAccount = true
+        setAccountCreated(true)
+      }
+
+      await submitVolunteerApplication({
+        bio: values.introduction.trim(),
+        skills: values.categories,
+        serviceLocation: {
+          city: values.city.trim(),
+          state: values.state.trim(),
+          pincode: values.pinCode.trim(),
+        },
+      })
+      await updateVolunteerAvailability({
+        days: daysByAvailability[values.availability],
+      })
+      toast.success('Your volunteer application has been submitted for review.')
+      navigate('/volunteer/dashboard', { replace: true })
+    } catch (requestError) {
+      toast.error(
+        hasCreatedAccount
+          ? `Your account exists, but the volunteer application could not be completed: ${requestError.message}`
+          : requestError.message,
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -104,9 +157,6 @@ function VolunteerRegistrationPage() {
         </h1>
         <p className="mt-2 text-sm leading-6 text-secondary-text">
           Your time and kindness can make someone&apos;s day better.
-        </p>
-        <p className="mt-3 text-xs leading-5 text-secondary-text">
-          Demo form only. Information will not be sent or saved.
         </p>
       </div>
 
@@ -142,17 +192,17 @@ function VolunteerRegistrationPage() {
                 {assistanceCategories.map((category) => (
                   <label
                     className="flex min-h-11 items-center gap-2 rounded-control border border-border px-3 text-sm text-main-text transition-colors hover:bg-background"
-                    key={category}
+                    key={category.value}
                   >
                     <input
-                      checked={values.categories.includes(category)}
+                      checked={values.categories.includes(category.value)}
                       className="size-4 accent-primary"
                       name="categories"
                       onChange={handleCategoryChange}
                       type="checkbox"
-                      value={category}
+                      value={category.value}
                     />
-                    {category}
+                    {category.label}
                   </label>
                 ))}
               </div>
@@ -189,10 +239,12 @@ function VolunteerRegistrationPage() {
             <Textarea
               className="sm:col-span-2"
               disabled={isSubmitting}
-              hint="Optional. Keep your introduction brief and avoid sensitive information."
+              error={errors.introduction}
+              hint="Share a brief introduction; at least 10 characters are required."
               label="Short Introduction"
               name="introduction"
               onChange={handleChange}
+              required
               rows={4}
               value={values.introduction}
             />
@@ -223,7 +275,7 @@ function VolunteerRegistrationPage() {
             className="w-full sm:w-auto"
             disabled={isSubmitting}
             loading={isSubmitting}
-            loadingLabel="Creating demo"
+            loadingLabel={accountCreated ? 'Submitting application' : 'Creating account'}
             size="lg"
             type="submit"
           >

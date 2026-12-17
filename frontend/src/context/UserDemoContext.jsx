@@ -2,193 +2,149 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
 } from 'react'
-import { userNotifications as initialNotifications } from '../data/user/userNotifications.js'
-import { userProfile as initialProfile } from '../data/user/userProfile.js'
-import { userRequests as initialRequests } from '../data/user/userRequests.js'
-import { userServiceCategories } from '../data/user/serviceCategories.js'
-import { useSharedRequests } from './SharedRequestContext.jsx'
+import { useDemoSession } from './DemoSessionContext.jsx'
+import { listAllPages } from '../services/paginatedService.js'
+import {
+  cancelRequest as cancelRequestApi,
+  createRequest as createRequestApi,
+  listMyRequests,
+} from '../services/requestService.js'
+import { getUserDashboard, updateUserProfile } from '../services/userService.js'
+import { mapRequest, mapUser } from '../utils/apiMappers.js'
 
 const UserDemoContext = createContext(null)
 
-function getLocalDate() {
-  const date = new Date()
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
-function createRequestId(requests) {
-  const latestNumber = requests.reduce((latest, request) => {
-    const requestNumber = Number(request.id.replace('CB-', ''))
-    return Number.isNaN(requestNumber) ? latest : Math.max(latest, requestNumber)
-  }, 1000)
-
-  return `CB-${String(latestNumber + 1).padStart(4, '0')}`
-}
-
 export function UserDemoProvider({ children }) {
-  const [profile, setProfile] = useState(initialProfile)
-  const [localRequests, setLocalRequests] = useState(initialRequests)
-  const [notifications, setNotifications] = useState(initialNotifications)
-  const {
-    requests: sharedRequests,
-    addRequest: addSharedRequest,
-    updateRequest: updateSharedRequest,
-  } = useSharedRequests()
-  const requests = useMemo(
-    () => [...sharedRequests, ...localRequests],
-    [sharedRequests, localRequests],
-  )
+  const { role } = useDemoSession()
+  const [profile, setProfile] = useState(null)
+  const [requests, setRequests] = useState([])
+  const [stats, setStats] = useState({
+    totalRequests: 0,
+    pendingRequests: 0,
+    acceptedRequests: 0,
+    inProgressRequests: 0,
+    completedRequests: 0,
+    cancelledRequests: 0,
+    rejectedRequests: 0,
+  })
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
-  const stats = useMemo(
-    () => ({
-      totalRequests: requests.length,
-      pendingRequests: requests.filter(
-        (request) => request.status === 'Pending',
-      ).length,
-      acceptedRequests: requests.filter(
-        (request) => request.status === 'Accepted',
-      ).length,
-      completedRequests: requests.filter(
-        (request) => request.status === 'Completed',
-      ).length,
-    }),
-    [requests],
-  )
+  const refresh = useCallback(async () => {
+    if (role !== 'user') return
+    setLoading(true)
+    setError('')
+    try {
+      const [dashboard, requestResults] = await Promise.all([
+        getUserDashboard(),
+        listAllPages(listMyRequests, 'requests'),
+      ])
+      setProfile(mapUser(dashboard.profile))
+      setRequests(requestResults.items.map(mapRequest))
+      const counts = dashboard.assistanceRequests
+      setStats({
+        totalRequests: counts.total,
+        pendingRequests: counts.pending,
+        acceptedRequests: counts.accepted,
+        inProgressRequests: counts.inProgress,
+        completedRequests: counts.completed,
+        cancelledRequests: counts.cancelled,
+        rejectedRequests: counts.rejected,
+      })
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setLoading(false)
+    }
+  }, [role])
 
-  const unreadNotificationCount = notifications.filter(
-    (notification) => !notification.read,
-  ).length
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (role === 'user') {
+        refresh()
+      } else {
+        setProfile(null)
+        setRequests([])
+        setError('')
+        setLoading(false)
+      }
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [role, refresh])
 
   const addRequest = useCallback(
-    (formValues) => {
-      const selectedCategory = userServiceCategories.find(
-        (category) => category.requestCategory === formValues.categoryId,
-      )
-      const requestId = createRequestId(requests)
-      const requestDate = getLocalDate()
-      const newRequest = {
-        id: requestId,
-        title: formValues.title.trim(),
-        categoryId: formValues.categoryId,
-        category: selectedCategory?.title ?? formValues.categoryId,
-        submissionDate: requestDate,
-        preferredDate: formValues.preferredDate,
-        preferredTime: formValues.preferredTime,
-        status: 'Pending',
-        description: formValues.description.trim(),
-        address: formValues.address.trim(),
-        city: formValues.city.trim(),
-        state: formValues.state.trim(),
-        pinCode: formValues.pinCode.trim(),
-        additionalNotes: formValues.additionalNotes.trim(),
-        volunteer: null,
-        acceptedDate: null,
-        inProgressDate: null,
-        completedDate: null,
-        requesterId: 'demo-user-ravi',
-        requesterName: profile.fullName,
-        area: formValues.city.trim(),
-        postedDate: requestDate,
-        hours: 0,
-        internalNotes: [],
-      }
-
-      addSharedRequest(newRequest)
-      setNotifications((currentNotifications) => [
-        {
-          id: `notice-${requestId}`,
-          title: 'Request submitted',
-          message: `Your ${newRequest.category.toLowerCase()} request has been submitted.`,
-          createdAt: new Date().toISOString(),
-          read: false,
-          requestId,
-          type: 'request',
+    async (values) => {
+      const request = await createRequestApi({
+        service: values.serviceId,
+        requestedDate: values.preferredDate,
+        timeSlot: values.preferredTime,
+        description: values.description.trim(),
+        location: {
+          address: values.address.trim(),
+          city: values.city.trim(),
+          state: values.state.trim(),
+          pincode: values.pinCode.trim(),
         },
-        ...currentNotifications,
-      ])
-
-      return newRequest
+      })
+      await refresh()
+      return mapRequest(request)
     },
-    [addSharedRequest, profile.fullName, requests],
+    [refresh],
   )
 
   const cancelRequest = useCallback(
-    (requestId) => {
-      const localRequest = localRequests.find(
-        (request) => request.id === requestId,
-      )
-      if (localRequest) {
-        if (localRequest.status !== 'Pending') {
-          return false
-        }
-        setLocalRequests((currentRequests) =>
-          currentRequests.map((request) =>
-            request.id === requestId
-              ? { ...request, status: 'Cancelled' }
-              : request,
-          ),
-        )
-        return true
-      }
-      return updateSharedRequest(requestId, (request) =>
-        request.status === 'Pending'
-          ? { ...request, status: 'Cancelled' }
-          : null,
-      )
+    async (requestId, reason = '') => {
+      const request = await cancelRequestApi(requestId, reason)
+      await refresh()
+      return mapRequest(request)
     },
-    [localRequests, updateSharedRequest],
+    [refresh],
   )
 
-  const markNotificationRead = useCallback((notificationId) => {
-    setNotifications((currentNotifications) =>
-      currentNotifications.map((notification) =>
-        notification.id === notificationId
-          ? { ...notification, read: true }
-          : notification,
-      ),
-    )
-  }, [])
-
-  const markAllNotificationsRead = useCallback(() => {
-    setNotifications((currentNotifications) =>
-      currentNotifications.map((notification) =>
-        notification.read ? notification : { ...notification, read: true },
-      ),
-    )
-  }, [])
-
-  const updateProfile = useCallback((nextProfile) => {
-    setProfile({ ...nextProfile })
-  }, [])
+  const updateProfile = useCallback(
+    async (nextProfile) => {
+      const updatedProfile = await updateUserProfile({
+        name: nextProfile.fullName,
+        phone: nextProfile.phone,
+        address: nextProfile.address,
+        city: nextProfile.city,
+        state: nextProfile.state,
+        pincode: nextProfile.pinCode,
+      })
+      const mappedProfile = mapUser(updatedProfile)
+      setProfile(mappedProfile)
+      return mappedProfile
+    },
+    [],
+  )
 
   const value = useMemo(
     () => ({
       profile,
       requests,
-      notifications,
+      notifications: [],
       stats,
-      unreadNotificationCount,
+      unreadNotificationCount: 0,
+      loading,
+      error,
+      refresh,
       addRequest,
       cancelRequest,
-      markNotificationRead,
-      markAllNotificationsRead,
       updateProfile,
     }),
     [
       profile,
       requests,
-      notifications,
       stats,
-      unreadNotificationCount,
+      loading,
+      error,
+      refresh,
       addRequest,
       cancelRequest,
-      markNotificationRead,
-      markAllNotificationsRead,
       updateProfile,
     ],
   )
@@ -200,14 +156,11 @@ export function UserDemoProvider({ children }) {
   )
 }
 
-// Context hooks are exported separately from the provider to support Fast Refresh.
 // eslint-disable-next-line react-refresh/only-export-components
 export function useUserDemo() {
   const context = useContext(UserDemoContext)
-
   if (!context) {
     throw new Error('useUserDemo must be used within a UserDemoProvider.')
   }
-
   return context
 }

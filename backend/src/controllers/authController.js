@@ -55,7 +55,11 @@ export async function register(req, res, next) {
 }
 
 export async function login(req, res, next) {
-  const { email, password } = matchedData(req, { locations: ['body'] })
+  const {
+    email,
+    password,
+    rememberMe = false,
+  } = matchedData(req, { locations: ['body'] })
 
   try {
     const user = await User.findOne({ email }).select('+password +tokenVersion')
@@ -84,11 +88,11 @@ export async function login(req, res, next) {
       getJwtSecret(),
       {
         subject: user.id,
-        expiresIn: process.env.JWT_EXPIRES_IN || '1d',
+        expiresIn: rememberMe ? '30d' : process.env.JWT_EXPIRES_IN || '1d',
       },
     )
 
-    res.cookie(getAuthCookieName(), token, getAuthCookieOptions())
+    res.cookie(getAuthCookieName(), token, getAuthCookieOptions(rememberMe))
 
     return res.status(200).json({
       success: true,

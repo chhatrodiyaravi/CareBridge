@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import toast from 'react-hot-toast'
 import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import AuthLayout from '../../components/auth/AuthLayout.jsx'
 import RegistrationDetailsFields from '../../components/auth/RegistrationDetailsFields.jsx'
 import TermsCheckbox from '../../components/auth/TermsCheckbox.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
+import { useDemoSession } from '../../context/DemoSessionContext.jsx'
 import { validateRegistration } from '../../utils/registrationValidation.js'
 
 const initialValues = {
@@ -22,6 +24,8 @@ const initialValues = {
 }
 
 function UserRegistrationPage() {
+  const { register } = useDemoSession()
+  const navigate = useNavigate()
   const [values, setValues] = useState(initialValues)
   const [errors, setErrors] = useState({})
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -55,14 +59,25 @@ function UserRegistrationPage() {
     }
 
     setIsSubmitting(true)
-    // Demo only: no account is created and no personal data is saved.
-    await new Promise((resolve) => setTimeout(resolve, 500))
-    toast.success(
-      'Demo complete. Backend registration is not connected; no account was created.',
-    )
-    setValues(initialValues)
-    setErrors({})
-    setIsSubmitting(false)
+    try {
+      await register({
+        name: values.fullName.trim(),
+        email: values.email.trim(),
+        password: values.password,
+        phone: values.phone.trim(),
+        address: values.address.trim(),
+        city: values.city.trim(),
+        state: values.state.trim(),
+        pincode: values.pinCode.trim(),
+        role: 'user',
+      })
+      toast.success('Your CareBridge account is ready.')
+      navigate('/user/dashboard', { replace: true })
+    } catch (requestError) {
+      toast.error(requestError.message)
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -76,9 +91,6 @@ function UserRegistrationPage() {
         </h1>
         <p className="mt-2 text-sm leading-6 text-secondary-text">
           Join CareBridge and get connected with people ready to help.
-        </p>
-        <p className="mt-3 text-xs leading-5 text-secondary-text">
-          Demo form only. Information will not be sent or saved.
         </p>
       </div>
 
@@ -115,7 +127,7 @@ function UserRegistrationPage() {
             className="w-full sm:w-auto"
             disabled={isSubmitting}
             loading={isSubmitting}
-            loadingLabel="Creating demo"
+            loadingLabel="Creating account"
             size="lg"
             type="submit"
           >

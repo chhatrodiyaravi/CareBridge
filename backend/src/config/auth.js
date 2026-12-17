@@ -4,7 +4,7 @@ export function getAuthCookieName() {
   return process.env.AUTH_COOKIE_NAME || 'carebridge_token'
 }
 
-export function getAuthCookieOptions() {
+export function getAuthCookieOptions(rememberMe = false) {
   const sameSite = (process.env.AUTH_COOKIE_SAME_SITE || 'lax').toLowerCase()
   const secureSetting = process.env.AUTH_COOKIE_SECURE
   const secure = secureSetting
@@ -24,6 +24,7 @@ export function getAuthCookieOptions() {
     secure,
     sameSite,
     path: '/',
+    ...(rememberMe ? { maxAge: 30 * 24 * 60 * 60 * 1000 } : {}),
     ...(process.env.AUTH_COOKIE_DOMAIN
       ? { domain: process.env.AUTH_COOKIE_DOMAIN }
       : {}),

@@ -1,17 +1,17 @@
 import { AdminDemoProvider } from './AdminDemoContext.jsx'
-import { SharedRequestProvider } from './SharedRequestContext.jsx'
 import { UserDemoProvider } from './UserDemoContext.jsx'
 import { VolunteerDemoProvider } from './VolunteerDemoContext.jsx'
+import { ServiceProvider } from './ServiceContext.jsx'
 
 function DemoProviders({ children }) {
   return (
-    <SharedRequestProvider>
+    <ServiceProvider>
       <UserDemoProvider>
         <VolunteerDemoProvider>
           <AdminDemoProvider>{children}</AdminDemoProvider>
         </VolunteerDemoProvider>
       </UserDemoProvider>
-    </SharedRequestProvider>
+    </ServiceProvider>
   )
 }
 

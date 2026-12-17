@@ -82,9 +82,9 @@ function VolunteerHeader({ onMenuClick, onLogout }) {
           onClick={() => setProfileMenuOpen((isOpen) => !isOpen)}
           type="button"
         >
-          <Avatar name={profile.fullName} size="sm" />
+          <Avatar name={profile?.fullName || ''} size="sm" />
           <span className="hidden max-w-32 truncate text-sm font-medium sm:block">
-            {profile.fullName}
+            {profile?.fullName}
           </span>
         </button>
         {profileMenuOpen && (

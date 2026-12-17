@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { createElement, useCallback, useEffect, useRef, useState } from 'react'
 import {
   Activity,
   Bell,
@@ -112,24 +112,28 @@ function PublicHeader({
             <ChevronDown aria-hidden="true" className="h-4 w-4" />
           </button>
           <AnimatePresence>
-            {profileMenuOpen && (
-              <motion.div
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                className="absolute right-0 top-full z-50 mt-2 w-60 origin-top-right rounded-card border border-border bg-white p-2 shadow-popover"
-                exit={{
-                  opacity: 0,
-                  scale: shouldReduceMotion ? 1 : 0.98,
-                  y: shouldReduceMotion ? 0 : -4,
-                }}
-                id={menuId}
-                initial={{
-                  opacity: 0,
-                  scale: shouldReduceMotion ? 1 : 0.98,
-                  y: shouldReduceMotion ? 0 : -4,
-                }}
-                role="group"
-                transition={{ duration: shouldReduceMotion ? 0 : 0.16 }}
-              >
+            {profileMenuOpen &&
+              createElement(
+                motion.div,
+                {
+                  animate: { opacity: 1, scale: 1, y: 0 },
+                  className:
+                    'absolute right-0 top-full z-50 mt-2 w-60 origin-top-right rounded-card border border-border bg-white p-2 shadow-popover',
+                  exit: {
+                    opacity: 0,
+                    scale: shouldReduceMotion ? 1 : 0.98,
+                    y: shouldReduceMotion ? 0 : -4,
+                  },
+                  id: menuId,
+                  initial: {
+                    opacity: 0,
+                    scale: shouldReduceMotion ? 1 : 0.98,
+                    y: shouldReduceMotion ? 0 : -4,
+                  },
+                  role: 'group',
+                  transition: { duration: shouldReduceMotion ? 0 : 0.16 },
+                },
+                <>
                 <p className="px-3 pb-2 pt-1 text-xs font-semibold uppercase tracking-wide text-secondary-text">
                   {account.label} account
                 </p>
@@ -144,10 +148,10 @@ function PublicHeader({
                       }}
                       to={to}
                     >
-                      <Icon
-                        aria-hidden="true"
-                        className="h-4 w-4 shrink-0 text-secondary-text"
-                      />
+                      {createElement(Icon, {
+                        'aria-hidden': 'true',
+                        className: 'h-4 w-4 shrink-0 text-secondary-text',
+                      })}
                       {label}
                     </Link>
                   ))}
@@ -155,16 +159,20 @@ function PublicHeader({
                 <div className="mt-1 border-t border-border pt-1">
                   <button
                     className="flex min-h-10 w-full items-center gap-2.5 rounded-control px-3 py-2 text-left text-sm text-secondary-text transition-colors hover:bg-background hover:text-main-text focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
-                    onClick={() => {
+                    onClick={async () => {
                       const destination =
                         role === 'admin'
                           ? '/admin/login'
                           : `/login?role=${role}`
                       setProfileMenuOpen(false)
                       setMenuOpen(false)
-                      signOut()
-                      toast('Demo session ended.')
-                      navigate(destination, { replace: true })
+                      try {
+                        await signOut()
+                        toast.success('You have been logged out.')
+                        navigate(destination, { replace: true })
+                      } catch (requestError) {
+                        toast.error(requestError.message)
+                      }
                     }}
                     type="button"
                   >
@@ -172,8 +180,8 @@ function PublicHeader({
                     Log out
                   </button>
                 </div>
-              </motion.div>
-            )}
+                </>,
+              )}
           </AnimatePresence>
         </div>
       </>

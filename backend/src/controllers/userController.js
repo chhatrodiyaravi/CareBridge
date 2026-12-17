@@ -1,5 +1,6 @@
 import { matchedData } from 'express-validator'
 import { toSafeUser } from '../utils/safeUser.js'
+import { getRequestStatusCounts } from '../services/requestStats.js'
 
 export function getProfile(req, res) {
   return res.status(200).json({
@@ -9,23 +10,30 @@ export function getProfile(req, res) {
   })
 }
 
-export function getDashboard(req, res) {
-  return res.status(200).json({
-    success: true,
-    message: 'User dashboard retrieved.',
-    data: {
-      profile: toSafeUser(req.user),
-      accountStatus: req.user.accountStatus,
-      assistanceRequests: {
-        total: 0,
-        pending: 0,
-        completed: 0,
-        available: false,
+export async function getDashboard(req, res, next) {
+  try {
+    const requests = await getRequestStatusCounts({ user: req.user._id })
+    return res.status(200).json({
+      success: true,
+      message: 'User dashboard retrieved.',
+      data: {
+        profile: toSafeUser(req.user),
+        accountStatus: req.user.accountStatus,
+        assistanceRequests: {
+          total: requests.total,
+          pending: requests.pending,
+          accepted: requests.accepted,
+          inProgress: requests.in_progress,
+          completed: requests.completed,
+          cancelled: requests.cancelled,
+          rejected: requests.rejected,
+          available: true,
+        },
       },
-      requestMessage:
-        'Request counts are unavailable until the request module is implemented.',
-    },
-  })
+    })
+  } catch (error) {
+    return next(error)
+  }
 }
 
 export async function updateProfile(req, res, next) {

@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useUserDemo } from '../../context/UserDemoContext.jsx'
-import { userServiceCategories } from '../../data/user/serviceCategories.js'
+import { useServices } from '../../context/ServiceContext.jsx'
 import DashboardPageContent from '../../components/user-dashboard/DashboardPageContent.jsx'
+import ApiState from '../../components/common/ApiState.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import Input from '../../components/ui/Input.jsx'
@@ -11,42 +12,31 @@ import Select from '../../components/ui/Select.jsx'
 import Textarea from '../../components/ui/Textarea.jsx'
 import { getTodayDateInputValue } from '../../utils/dateFormatting.js'
 
-function getInitialValues(profile, categoryId) {
+function getInitialValues(profile, serviceId) {
   return {
-    title: '',
-    categoryId: userServiceCategories.some(
-      (category) => category.requestCategory === categoryId,
-    )
-      ? categoryId
-      : '',
+    serviceId: serviceId || '',
     preferredDate: '',
     preferredTime: '',
     description: '',
-    address: profile.address,
-    city: profile.city,
-    state: profile.state,
-    pinCode: profile.pinCode,
-    additionalNotes: '',
+    address: profile?.address || '',
+    city: profile?.city || '',
+    state: profile?.state || '',
+    pinCode: profile?.pinCode || '',
   }
 }
 
 function validateRequest(values) {
   const errors = {}
-  if (values.title.trim().length < 3) {
-    errors.title = 'Enter a short title (at least 3 characters).'
-  } else if (values.title.trim().length > 80) {
-    errors.title = 'Use no more than 80 characters.'
-  }
-  if (!values.categoryId) {
-    errors.categoryId = 'Choose an assistance category.'
+  if (!values.serviceId) {
+    errors.serviceId = 'Choose an available service.'
   }
   if (!values.preferredDate) {
     errors.preferredDate = 'Choose a preferred date.'
   } else if (values.preferredDate < getTodayDateInputValue()) {
     errors.preferredDate = 'Choose today or a future date.'
   }
-  if (!values.preferredTime) {
-    errors.preferredTime = 'Choose a preferred time.'
+  if (!['Morning', 'Afternoon', 'Evening'].includes(values.preferredTime)) {
+    errors.preferredTime = 'Choose a preferred time of day.'
   }
   if (values.description.trim().length < 10) {
     errors.description = 'Describe the assistance needed in at least 10 characters.'
@@ -65,21 +55,34 @@ function validateRequest(values) {
   if (!/^\d{6}$/.test(values.pinCode.trim())) {
     errors.pinCode = 'Enter a 6-digit PIN code.'
   }
-  if (values.additionalNotes.length > 500) {
-    errors.additionalNotes = 'Use no more than 500 characters.'
-  }
   return errors
 }
 
 function CreateRequestPage() {
-  const { profile, addRequest } = useUserDemo()
+  const { profile, addRequest, loading: userLoading, error: userError, refresh } = useUserDemo()
+  const { services, loading: servicesLoading, error: servicesError, refresh: refreshServices } = useServices()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const [values, setValues] = useState(() =>
-    getInitialValues(profile, searchParams.get('category')),
+    getInitialValues(profile, searchParams.get('service')),
   )
   const [errors, setErrors] = useState({})
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (profile) {
+        setValues((current) => ({
+          ...current,
+          address: current.address || profile.address,
+          city: current.city || profile.city,
+          state: current.state || profile.state,
+          pinCode: current.pinCode || profile.pinCode,
+        }))
+      }
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [profile])
 
   function handleChange(event) {
     const { name, value } = event.target
@@ -104,12 +107,30 @@ function CreateRequestPage() {
     }
 
     setIsSubmitting(true)
-    await new Promise((resolve) => setTimeout(resolve, 400))
-    const request = addRequest(values)
-    toast.success(
-      `Demo request ${request.id} was added in memory. It was not sent to a service.`,
+    try {
+      const request = await addRequest(values)
+      toast.success('Your service request has been submitted.')
+      navigate(`/user/requests/${request.id}`)
+    } catch (requestError) {
+      toast.error(requestError.message)
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  if (userLoading || servicesLoading || userError || servicesError) {
+    return (
+      <DashboardPageContent className="max-w-4xl">
+        <ApiState
+          error={userError || servicesError}
+          loading={userLoading || servicesLoading}
+          onRetry={() => {
+            refresh()
+            refreshServices()
+          }}
+        />
+      </DashboardPageContent>
     )
-    navigate(`/user/requests/${request.id}`)
   }
 
   return (
@@ -123,10 +144,6 @@ function CreateRequestPage() {
           do not include passwords, payment details or other sensitive
           information.
         </p>
-        <p className="mt-2 text-xs text-secondary-text">
-          Frontend demo only. This request stays in the current page session and
-          is not sent or stored.
-        </p>
       </div>
 
       <Card as="form" noValidate onSubmit={handleSubmit}>
@@ -139,33 +156,19 @@ function CreateRequestPage() {
               Request Details
             </h3>
             <div className="mt-4 grid gap-5 sm:grid-cols-2">
-              <Input
-                error={errors.title}
-                label="Request Title"
-                maxLength={80}
-                name="title"
-                onChange={handleChange}
-                placeholder="For example, grocery pickup"
-                required
-                value={values.title}
-                wrapperClassName="sm:col-span-2"
-              />
               <Select
-                error={errors.categoryId}
-                label="Assistance Category"
-                name="categoryId"
+                error={errors.serviceId}
+                label="Service"
+                name="serviceId"
                 onChange={handleChange}
                 required
-                value={values.categoryId}
+                value={values.serviceId}
                 wrapperClassName="sm:col-span-2"
               >
-                <option value="">Choose a category</option>
-                {userServiceCategories.map((category) => (
-                  <option
-                    key={category.requestCategory}
-                    value={category.requestCategory}
-                  >
-                    {category.title}
+                <option value="">Choose a service</option>
+                {services.map((service) => (
+                  <option key={service.id} value={service.id}>
+                    {service.title}
                   </option>
                 ))}
               </Select>
@@ -179,15 +182,19 @@ function CreateRequestPage() {
                 type="date"
                 value={values.preferredDate}
               />
-              <Input
+              <Select
                 error={errors.preferredTime}
-                label="Preferred Time"
+                label="Preferred Time of Day"
                 name="preferredTime"
                 onChange={handleChange}
                 required
-                type="time"
                 value={values.preferredTime}
-              />
+              >
+                <option value="">Choose a time</option>
+                <option value="Morning">Morning</option>
+                <option value="Afternoon">Afternoon</option>
+                <option value="Evening">Evening</option>
+              </Select>
               <Textarea
                 error={errors.description}
                 label="Describe the Help You Need"
@@ -213,7 +220,8 @@ function CreateRequestPage() {
               Where Help Is Needed
             </h3>
             <p className="mt-1 text-sm text-secondary-text">
-              The location information is only for this frontend demo.
+              Share where the assistance is needed. This information is sent to
+              the backend with your request.
             </p>
             <div className="mt-4 grid gap-5 sm:grid-cols-2">
               <Input
@@ -255,16 +263,6 @@ function CreateRequestPage() {
                 required
                 value={values.pinCode}
               />
-              <Textarea
-                error={errors.additionalNotes}
-                label="Additional Notes (Optional)"
-                maxLength={500}
-                name="additionalNotes"
-                onChange={handleChange}
-                placeholder="Add any other practical details."
-                value={values.additionalNotes}
-                wrapperClassName="sm:col-span-2"
-              />
             </div>
           </section>
         </div>
@@ -280,7 +278,7 @@ function CreateRequestPage() {
           </Button>
           <Button
             loading={isSubmitting}
-            loadingLabel="Submitting demo request"
+            loadingLabel="Submitting request"
             size="lg"
             type="submit"
           >

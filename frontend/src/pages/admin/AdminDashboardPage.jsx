@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   ClipboardList,
   Clock3,
-  Flag,
   HandHeart,
   UserRoundCog,
   Users,
@@ -28,7 +27,6 @@ import {
 import { Link } from 'react-router-dom'
 import {
   formatDate,
-  formatDateTime,
   getTodayDateInputValue,
 } from '../../utils/dateFormatting.js'
 import { useAdminDemo } from '../../context/AdminDemoContext.jsx'
@@ -39,6 +37,7 @@ import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import SectionHeading from '../../components/ui/SectionHeading.jsx'
+import ApiState from '../../components/common/ApiState.jsx'
 
 function groupByMonth(records, dateKey, valueKey) {
   const countsByMonth = new Map()
@@ -72,15 +71,6 @@ function groupByMonth(records, dateKey, valueKey) {
   return [...countsByMonth.entries()]
     .sort(([first], [second]) => first.localeCompare(second))
     .map(([, values]) => values)
-}
-
-const activityIcons = {
-  'user-registered': Users,
-  'volunteer-registered': UserRoundCog,
-  'request-created': ClipboardList,
-  'request-accepted': Clock3,
-  'request-completed': CheckCircle2,
-  'report-resolved': Flag,
 }
 
 const chartTooltipProps = {
@@ -117,8 +107,10 @@ function AdminDashboardPage() {
     stats,
     requests,
     users,
-    activities,
     requestStatusDistribution,
+    loading,
+    error,
+    refresh,
   } = useAdminDemo()
   const monthlyRequestData = useMemo(
     () => groupByMonth(requests, 'submissionDate', 'requests'),
@@ -128,9 +120,6 @@ function AdminDashboardPage() {
     () => groupByMonth(users, 'registrationDate', 'users'),
     [users],
   )
-  const recentActivities = [...activities]
-    .sort((first, second) => second.createdAt.localeCompare(first.createdAt))
-    .slice(0, 5)
   const statisticCards = [
     { icon: Users, title: 'Total Users', value: stats.totalUsers },
     {
@@ -162,6 +151,14 @@ function AdminDashboardPage() {
     },
   ]
 
+  if (loading || error) {
+    return (
+      <DashboardPageContent>
+        <ApiState error={error} loading={loading} onRetry={refresh} />
+      </DashboardPageContent>
+    )
+  }
+
   return (
     <DashboardPageContent>
       <Reveal>
@@ -177,10 +174,6 @@ function AdminDashboardPage() {
             <p className="mt-2 max-w-2xl text-sm leading-6 text-secondary-text">
               Manage community assistance requests, users, and volunteers from
               one central dashboard.
-            </p>
-            <p className="mt-3 text-xs leading-5 text-secondary-text">
-              Demo data: figures and activity summarize sample records in this
-              session. Changes are not sent to a live admin service.
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-3">
@@ -220,7 +213,7 @@ function AdminDashboardPage() {
       <section className="space-y-4">
         <SectionHeading
           title="Platform Insights"
-          description="Charts are grouped from the request and user records currently loaded in this demo session."
+          description="Charts are derived from current backend request and account records."
         />
         <div className="grid gap-4 xl:grid-cols-2">
           <ChartPanel
@@ -315,57 +308,10 @@ function AdminDashboardPage() {
         </div>
       </section>
 
-      <section className="space-y-4">
-        <SectionHeading
-          action={
-            <Button as={Link} to="/admin/activity" variant="outline">
-              View Activity Logs
-              <ArrowRight aria-hidden="true" className="h-4 w-4" />
-            </Button>
-          }
-          title="Recent Activity"
-          description="The latest sample activity across CareBridge."
-        />
-        <Card as="ol" className="divide-y divide-border" padding="sm">
-          {recentActivities.length > 0 ? (
-            recentActivities.map((item) => {
-              const Icon = activityIcons[item.type] ?? Activity
-              return (
-                <li
-                  className="flex gap-3 py-4 first:pt-0 last:pb-0"
-                  key={item.id}
-                >
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-soft-green text-primary">
-                    <Icon aria-hidden="true" className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-main-text">
-                      {item.title}
-                    </p>
-                    <p className="mt-1 text-sm text-secondary-text">
-                      {item.description}
-                    </p>
-                  </div>
-                  <time
-                    className="shrink-0 text-xs text-secondary-text"
-                    dateTime={item.createdAt}
-                  >
-                    {formatDateTime(item.createdAt)}
-                  </time>
-                </li>
-              )
-            })
-          ) : (
-            <li className="py-2">
-              <EmptyState
-                icon={Activity}
-                title="No recent activity"
-                description="New activity from this demo session will appear here."
-              />
-            </li>
-          )}
-        </Card>
-      </section>
+      <Card className="text-sm leading-6 text-secondary-text" padding="md">
+        Activity history is not available because the backend does not provide
+        an activity-log API.
+      </Card>
     </DashboardPageContent>
   )
 }
