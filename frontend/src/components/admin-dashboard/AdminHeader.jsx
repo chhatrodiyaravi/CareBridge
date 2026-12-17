@@ -1,5 +1,6 @@
 import { Bell, LogOut, Menu, UserRound } from 'lucide-react'
 import { useState } from 'react'
+import toast from 'react-hot-toast'
 import { Link, useLocation } from 'react-router-dom'
 import { formatDateTime } from '../../utils/dateFormatting.js'
 import { useAdminDemo } from '../../context/AdminDemoContext.jsx'
@@ -30,6 +31,12 @@ function getPageDetails(pathname) {
   if (pathname === '/admin/services') {
     return { title: 'Manage Services', description: 'Manage published service listings.' }
   }
+  if (pathname === '/admin/reviews') {
+    return { title: 'Reviews', description: 'Review and moderate customer feedback.' }
+  }
+  if (pathname === '/admin/notifications') {
+    return { title: 'Notifications', description: 'Updates about CareBridge activity.' }
+  }
   if (pathname.startsWith('/admin/requests/')) {
     return { title: 'Request Details', description: 'Review request history and update its status.' }
   }
@@ -50,6 +57,9 @@ function AdminHeader({ onMenuClick, onLogout }) {
     profile,
     notifications,
     unreadNotificationCount,
+    notificationsLoading,
+    notificationsError,
+    refreshNotifications,
     markNotificationRead,
     markAllNotificationsRead,
   } = useAdminDemo()
@@ -67,6 +77,22 @@ function AdminHeader({ onMenuClick, onLogout }) {
   const orderedNotifications = [...notifications]
     .sort((first, second) => second.createdAt.localeCompare(first.createdAt))
     .slice(0, 3)
+
+  async function handleMarkNotificationRead(id) {
+    try {
+      await markNotificationRead(id)
+    } catch (error) {
+      toast.error(error.message)
+    }
+  }
+
+  async function handleMarkAllNotificationsRead() {
+    try {
+      await markAllNotificationsRead()
+    } catch (error) {
+      toast.error(error.message)
+    }
+  }
 
   const actions = (
     <div className="flex items-center gap-2 sm:gap-3">
@@ -112,7 +138,7 @@ function AdminHeader({ onMenuClick, onLogout }) {
               {unreadNotificationCount > 0 && (
                 <button
                   className="text-xs font-medium text-primary hover:text-primary-dark"
-                  onClick={markAllNotificationsRead}
+                  onClick={handleMarkAllNotificationsRead}
                   type="button"
                 >
                   Mark all read
@@ -120,18 +146,37 @@ function AdminHeader({ onMenuClick, onLogout }) {
               )}
             </div>
             <div className="max-h-72 overflow-y-auto py-1">
-              {orderedNotifications.length ? (
+              {notificationsLoading ? (
+                <p className="px-2 py-4 text-sm text-secondary-text">
+                  Loading notifications...
+                </p>
+              ) : notificationsError ? (
+                <div className="px-2 py-4 text-sm" role="alert">
+                  <p className="text-secondary-text">
+                    {notificationsError}
+                  </p>
+                  <button
+                    className="mt-2 font-medium text-primary hover:text-primary-dark"
+                    onClick={() => refreshNotifications()}
+                    type="button"
+                  >
+                    Try again
+                  </button>
+                </div>
+              ) : orderedNotifications.length ? (
                 orderedNotifications.map((notification) => (
                   <button
                     className="block w-full rounded-control px-2 py-2 text-left hover:bg-background"
                     key={notification.id}
-                    onClick={() => markNotificationRead(notification.id)}
+                    onClick={() =>
+                      handleMarkNotificationRead(notification.id)
+                    }
                     role="menuitem"
                     type="button"
                   >
                     <span className="flex items-center justify-between gap-2 text-sm font-medium text-main-text">
                       {notification.title}
-                      {!notification.read && (
+                      {!notification.isRead && (
                         <span className="size-2 shrink-0 rounded-full bg-primary" />
                       )}
                     </span>
@@ -153,9 +198,9 @@ function AdminHeader({ onMenuClick, onLogout }) {
               className="mt-1 block border-t border-border px-2 pt-2 text-sm font-medium text-primary hover:text-primary-dark"
               onClick={() => setNotificationsOpen(false)}
               role="menuitem"
-              to="/admin/activity"
+              to="/admin/notifications"
             >
-              View activity logs
+              View all notifications
             </Link>
           </div>
         )}

@@ -98,6 +98,12 @@ const AdminProfilePage = lazy(
 const AdminServicesPage = lazy(
   () => import('../pages/admin/AdminServicesPage.jsx'),
 )
+const AdminReviewsPage = lazy(
+  () => import('../pages/admin/AdminReviewsPage.jsx'),
+)
+const AdminNotificationsPage = lazy(
+  () => import('../pages/admin/AdminNotificationsPage.jsx'),
+)
 
 const ContactPage = lazy(() => import('../pages/public/ContactPage.jsx'))
 const ServiceDetailPage = lazy(
@@ -483,6 +489,24 @@ function AppRoutes() {
                 <AsyncPage
                   component={AdminServicesPage}
                   label="Loading services"
+                />
+              }
+            />
+            <Route
+              path="reviews"
+              element={
+                <AsyncPage
+                  component={AdminReviewsPage}
+                  label="Loading reviews"
+                />
+              }
+            />
+            <Route
+              path="notifications"
+              element={
+                <AsyncPage
+                  component={AdminNotificationsPage}
+                  label="Loading notifications"
                 />
               }
             />

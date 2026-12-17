@@ -106,9 +106,10 @@ export async function deleteProfileImage(req, res, next) {
       message: 'Profile image deleted.',
       data: { user: toSafeUser(req.user) },
     })
-  } catch {
+  } catch (error) {
     console.error(
       'Profile image was cleared from the account, but Cloudinary cleanup failed.',
+      error,
     )
     return res.status(error.statusCode || 502).json({
       success: false,

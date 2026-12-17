@@ -9,6 +9,10 @@ import {
   updateService,
   updateServiceStatus,
 } from '../../services/serviceService.js'
+import {
+  deleteServiceImage,
+  uploadServiceImage,
+} from '../../services/uploadService.js'
 import { mapService } from '../../utils/apiMappers.js'
 import DashboardPageContent from '../../components/user-dashboard/DashboardPageContent.jsx'
 import ApiState from '../../components/common/ApiState.jsx'
@@ -35,6 +39,7 @@ const emptyForm = {
   shortDescription: '',
   description: '',
   requirements: '',
+  image: null,
 }
 
 function AdminServicesPage() {
@@ -44,6 +49,8 @@ function AdminServicesPage() {
   const [form, setForm] = useState(emptyForm)
   const [editingId, setEditingId] = useState('')
   const [saving, setSaving] = useState(false)
+  const [imageUploading, setImageUploading] = useState(false)
+  const [uploadedImage, setUploadedImage] = useState(null)
   const [pendingDelete, setPendingDelete] = useState(null)
 
   const refresh = useCallback(async () => {
@@ -70,6 +77,13 @@ function AdminServicesPage() {
   }
 
   function startEdit(service) {
+    if (uploadedImage) {
+      deleteServiceImage(uploadedImage.publicId).catch((requestError) => {
+        toast.error(
+          `The unused image could not be deleted: ${requestError.message}`,
+        )
+      })
+    }
     setEditingId(service.id)
     setForm({
       title: service.title || '',
@@ -77,12 +91,57 @@ function AdminServicesPage() {
       shortDescription: service.shortDescription || '',
       description: service.description || '',
       requirements: (service.requirements || []).join('\n'),
+      image: service.image || null,
     })
+    setUploadedImage(null)
   }
 
-  function resetForm() {
+  function resetForm({ discardUploaded = true } = {}) {
+    if (discardUploaded && uploadedImage) {
+      deleteServiceImage(uploadedImage.publicId).catch((requestError) => {
+        toast.error(
+          `The unused image could not be deleted: ${requestError.message}`,
+        )
+      })
+    }
+    setUploadedImage(null)
     setEditingId('')
     setForm(emptyForm)
+  }
+
+  async function handleImageUpload(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    if (
+      !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
+      file.size > 5 * 1024 * 1024
+    ) {
+      toast.error('Choose a JPEG, PNG, or WebP image up to 5 MB.')
+      return
+    }
+
+    setImageUploading(true)
+    try {
+      const image = await uploadServiceImage(file)
+      const previousUpload = uploadedImage
+      setUploadedImage(image)
+      setForm((current) => ({ ...current, image }))
+      if (previousUpload) {
+        try {
+          await deleteServiceImage(previousUpload.publicId)
+        } catch (requestError) {
+          toast.error(
+            `The previous unused image could not be deleted: ${requestError.message}`,
+          )
+        }
+      }
+      toast.success('Service image uploaded.')
+    } catch (requestError) {
+      toast.error(requestError.message)
+    } finally {
+      setImageUploading(false)
+    }
   }
 
   async function handleSubmit(event) {
@@ -98,6 +157,7 @@ function AdminServicesPage() {
         .split(/\r?\n/)
         .map((item) => item.trim())
         .filter(Boolean),
+      image: form.image,
     }
     try {
       if (editingId) {
@@ -107,7 +167,21 @@ function AdminServicesPage() {
         await createService(payload)
         toast.success('Service created.')
       }
-      resetForm()
+      const unusedUpload =
+        uploadedImage &&
+        uploadedImage.publicId !== payload.image?.publicId
+          ? uploadedImage
+          : null
+      resetForm({ discardUploaded: false })
+      if (unusedUpload) {
+        try {
+          await deleteServiceImage(unusedUpload.publicId)
+        } catch (requestError) {
+          toast.error(
+            `Service saved, but the unused image could not be deleted: ${requestError.message}`,
+          )
+        }
+      }
       await refresh()
     } catch (requestError) {
       toast.error(requestError.message)
@@ -256,9 +330,48 @@ function AdminServicesPage() {
                 rows={3}
                 value={form.requirements}
               />
+              <div className="sm:col-span-2">
+                <label
+                  className="block text-sm font-medium text-main-text"
+                  htmlFor="service-image"
+                >
+                  Service image (optional)
+                </label>
+                <input
+                  accept="image/jpeg,image/png,image/webp"
+                  className="mt-2 block w-full text-sm text-secondary-text file:mr-3 file:min-h-10 file:rounded-control file:border-0 file:bg-soft-green file:px-4 file:font-medium file:text-primary-dark"
+                  disabled={saving || imageUploading}
+                  id="service-image"
+                  onChange={handleImageUpload}
+                  type="file"
+                />
+                {form.image?.url && (
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <img
+                      alt={`${form.title || 'Service'} preview`}
+                      className="h-20 w-28 rounded-control object-cover"
+                      src={form.image.url}
+                    />
+                    <Button
+                      disabled={saving || imageUploading}
+                      onClick={() =>
+                        setForm((current) => ({ ...current, image: null }))
+                      }
+                      type="button"
+                      variant="outline"
+                    >
+                      Remove image
+                    </Button>
+                  </div>
+                )}
+              </div>
             </div>
             <div className="mt-5 flex flex-wrap gap-3">
-              <Button disabled={saving} loading={saving} type="submit">
+              <Button
+                disabled={saving || imageUploading}
+                loading={saving}
+                type="submit"
+              >
                 <Plus aria-hidden="true" className="h-4 w-4" />
                 {editingId ? 'Save Service' : 'Create Service'}
               </Button>

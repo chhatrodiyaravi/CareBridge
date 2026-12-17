@@ -2,9 +2,13 @@ import { CircleUserRound } from 'lucide-react'
 import { useUserDemo } from '../../context/UserDemoContext.jsx'
 import DashboardPageContent from '../../components/user-dashboard/DashboardPageContent.jsx'
 import ProfileForm from '../../components/user-dashboard/ProfileForm.jsx'
-import Avatar from '../../components/ui/Avatar.jsx'
 import Card from '../../components/ui/Card.jsx'
 import ApiState from '../../components/common/ApiState.jsx'
+import ProfileImageEditor from '../../components/common/ProfileImageEditor.jsx'
+import {
+  deleteProfileImage,
+  uploadProfileImage,
+} from '../../services/uploadService.js'
 
 function UserProfilePage() {
   const { profile, loading, error, refresh } = useUserDemo()
@@ -20,7 +24,18 @@ function UserProfilePage() {
   return (
     <DashboardPageContent className="max-w-5xl">
       <Card className="flex flex-col items-center gap-4 sm:flex-row" padding="md">
-        <Avatar name={profile.fullName} size="xl" />
+        <ProfileImageEditor
+          imageUrl={profile.profileImage?.url || ''}
+          name={profile.fullName}
+          onDelete={async () => {
+            await deleteProfileImage()
+            await refresh()
+          }}
+          onUpload={async (file) => {
+            await uploadProfileImage(file)
+            await refresh()
+          }}
+        />
         <div className="min-w-0 text-center sm:text-left">
           <div className="flex items-center justify-center gap-2 sm:justify-start">
             <CircleUserRound

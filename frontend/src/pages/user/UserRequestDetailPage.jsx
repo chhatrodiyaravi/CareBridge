@@ -20,6 +20,7 @@ import Card from '../../components/ui/Card.jsx'
 import Modal from '../../components/ui/Modal.jsx'
 import Textarea from '../../components/ui/Textarea.jsx'
 import { formatDate } from '../../utils/dateFormatting.js'
+import ReviewForm from '../../components/reviews/ReviewForm.jsx'
 
 function DetailItem({ icon, label, value }) {
   return (
@@ -162,7 +163,7 @@ function UserRequestDetailPage() {
               </p>
             </div>
 
-            {request.status === 'Pending' && (
+            {['Pending', 'Accepted'].includes(request.status) && (
               <div className="mt-6 border-t border-border pt-5">
                 <Button
                   onClick={() => setCancelDialogOpen(true)}
@@ -171,7 +172,7 @@ function UserRequestDetailPage() {
                   Cancel Request
                 </Button>
                 <p className="mt-2 text-xs text-secondary-text">
-                  Only pending requests can be cancelled.
+                  Pending and accepted requests can be cancelled.
                 </p>
               </div>
             )}
@@ -195,6 +196,13 @@ function UserRequestDetailPage() {
               </address>
             </div>
           </Card>
+          {request.status === 'Completed' && request.volunteerId && (
+            <ReviewForm
+              key={request.id}
+              requestId={request.id}
+              onSaved={refresh}
+            />
+          )}
         </div>
 
         <div className="space-y-6">

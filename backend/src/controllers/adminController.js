@@ -4,6 +4,7 @@ import User from '../models/User.js'
 import Volunteer from '../models/Volunteer.js'
 import { toSafeUser } from '../utils/safeUser.js'
 import { toSafeVolunteer } from '../utils/safeVolunteer.js'
+import { createNotification } from '../services/notificationService.js'
 
 const userFields =
   '_id name email phone address city state pincode profileImage role accountStatus volunteerApprovalStatus createdAt updatedAt'
@@ -172,6 +173,9 @@ export async function getVolunteerApplication(req, res, next) {
 async function reviewVolunteer(req, res, next, approvalStatus, reason = '') {
   const session = await mongoose.startSession()
   let applicationId
+  let volunteerUserId
+  let transitioned = false
+  let reviewedAt
 
   try {
     await session.withTransaction(async () => {
@@ -180,8 +184,10 @@ async function reviewVolunteer(req, res, next, approvalStatus, reason = '') {
         throw createHttpError(404, 'Volunteer application was not found.')
       }
 
+      transitioned = volunteer.approvalStatus !== approvalStatus
+      reviewedAt = new Date()
       volunteer.approvalStatus = approvalStatus
-      volunteer.reviewedAt = new Date()
+      volunteer.reviewedAt = reviewedAt
       volunteer.reviewedBy = req.user._id
       volunteer.rejectionReason = approvalStatus === 'rejected' ? reason : ''
       await volunteer.save({ session })
@@ -195,7 +201,27 @@ async function reviewVolunteer(req, res, next, approvalStatus, reason = '') {
         throw createHttpError(404, 'Volunteer account was not found.')
       }
       applicationId = volunteer._id
+      volunteerUserId = volunteer.user
     })
+
+    if (transitioned) {
+      await createNotification({
+        recipient: volunteerUserId,
+        type:
+          approvalStatus === 'approved'
+            ? 'volunteer_approved'
+            : 'volunteer_rejected',
+        title:
+          approvalStatus === 'approved'
+            ? 'Volunteer application approved'
+            : 'Volunteer application not approved',
+        message:
+          approvalStatus === 'approved'
+            ? 'Your volunteer application has been approved.'
+            : 'Your volunteer application was not approved.',
+        eventKey: `volunteer-status:${applicationId}:${reviewedAt.toISOString()}`,
+      })
+    }
 
     const updatedVolunteer = await Volunteer.findById(applicationId)
       .populate({ path: 'user', select: userFields })

@@ -23,7 +23,9 @@ function notifySessionExpired(path, status) {
 
 export async function apiRequest(path, { method = 'GET', body, signal } = {}) {
   const headers = { Accept: 'application/json' }
-  if (body !== undefined) {
+  const isFormData =
+    typeof FormData !== 'undefined' && body instanceof FormData
+  if (body !== undefined && !isFormData) {
     headers['Content-Type'] = 'application/json'
   }
 
@@ -33,7 +35,9 @@ export async function apiRequest(path, { method = 'GET', body, signal } = {}) {
       method,
       credentials: 'include',
       headers,
-      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      ...(body !== undefined
+        ? { body: isFormData ? body : JSON.stringify(body) }
+        : {}),
       ...(signal ? { signal } : {}),
     })
   } catch (error) {

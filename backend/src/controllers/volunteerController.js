@@ -6,6 +6,7 @@ import Service from '../models/Service.js'
 import ServiceRequest from '../models/ServiceRequest.js'
 import { getRequestStatusCounts } from '../services/requestStats.js'
 import { toSafeVolunteer } from '../utils/safeVolunteer.js'
+import { notifyActiveAdmins } from '../services/notificationService.js'
 
 function createHttpError(statusCode, message) {
   const error = new Error(message)
@@ -94,6 +95,7 @@ export async function submitVolunteerApplication(req, res, next) {
   const session = await mongoose.startSession()
   let application
   let created = false
+  let shouldNotifyAdmins = false
 
   try {
     await session.withTransaction(async () => {
@@ -107,6 +109,11 @@ export async function submitVolunteerApplication(req, res, next) {
           'Approved volunteers cannot submit a duplicate application.',
         )
       }
+
+      shouldNotifyAdmins =
+        !application ||
+        application.approvalStatus !== 'pending' ||
+        !application.applicationSubmittedAt
 
       if (!application) {
         application = new Volunteer({ user: req.user._id })
@@ -134,6 +141,14 @@ export async function submitVolunteerApplication(req, res, next) {
     })
 
     req.user.volunteerApprovalStatus = 'pending'
+    if (shouldNotifyAdmins) {
+      await notifyActiveAdmins({
+        type: 'volunteer_application_submitted',
+        title: 'Volunteer application submitted',
+        message: 'A new volunteer application is ready for review.',
+        eventKey: `volunteer-application:${application._id}:${application.applicationSubmittedAt.toISOString()}`,
+      })
+    }
     return res.status(created ? 201 : 200).json({
       success: true,
       message: created

@@ -23,6 +23,7 @@ import {
 } from '../services/requestService.js'
 import { listAllPages } from '../services/paginatedService.js'
 import { mapRequest, mapUser, mapVolunteer } from '../utils/apiMappers.js'
+import useNotificationData from '../hooks/useNotificationData.js'
 
 const AdminDemoContext = createContext(null)
 const statusColors = {
@@ -36,6 +37,17 @@ const statusColors = {
 
 export function AdminDemoProvider({ children }) {
   const { role } = useDemoSession()
+  const {
+    notifications,
+    notificationPagination,
+    unreadNotificationCount,
+    notificationsLoading,
+    notificationsError,
+    refreshNotifications,
+    markNotificationRead,
+    markAllNotificationsRead,
+    deleteNotification,
+  } = useNotificationData(role === 'admin' ? role : null)
   const [profile, setProfile] = useState(null)
   const [users, setUsers] = useState([])
   const [volunteers, setVolunteers] = useState([])
@@ -97,12 +109,13 @@ export function AdminDemoProvider({ children }) {
         pendingRequests: requestCounts.pending,
         activeTasks: requestCounts.accepted + requestCounts.inProgress,
       })
+      await refreshNotifications()
     } catch (requestError) {
       setError(requestError.message)
     } finally {
       setLoading(false)
     }
-  }, [role])
+  }, [role, refreshNotifications])
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -124,12 +137,24 @@ export function AdminDemoProvider({ children }) {
     async (userId, status) => {
       const accountStatus = status === 'Suspended' ? 'suspended' : 'active'
       const updated = await setAdminUserStatus(userId, accountStatus)
+      const mappedUser = mapUser(updated)
       setUsers((current) =>
         current.map((user) =>
-          user.id === userId ? mapUser(updated) : user,
+          user.id === userId ? mappedUser : user,
         ),
       )
-      return mapUser(updated)
+      setVolunteers((current) =>
+        current.map((volunteer) =>
+          volunteer.userId === userId
+            ? {
+                ...volunteer,
+                accountStatus: mappedUser.status,
+                user: mappedUser,
+              }
+            : volunteer,
+        ),
+      )
+      return mappedUser
     },
     [],
   )
@@ -215,8 +240,15 @@ export function AdminDemoProvider({ children }) {
       requests,
       reports: [],
       activities: [],
-      notifications: [],
-      unreadNotificationCount: 0,
+      notifications,
+      notificationPagination,
+      unreadNotificationCount,
+      notificationsLoading,
+      notificationsError,
+      refreshNotifications,
+      markNotificationRead,
+      markAllNotificationsRead,
+      deleteNotification,
       stats,
       requestStatusDistribution,
       volunteerTaskStats,
@@ -247,6 +279,15 @@ export function AdminDemoProvider({ children }) {
       rejectVolunteer,
       cancelRequest,
       rejectRequest,
+      notifications,
+      notificationPagination,
+      unreadNotificationCount,
+      notificationsLoading,
+      notificationsError,
+      refreshNotifications,
+      markNotificationRead,
+      markAllNotificationsRead,
+      deleteNotification,
     ],
   )
 

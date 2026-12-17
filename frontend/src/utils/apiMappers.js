@@ -68,6 +68,7 @@ export function mapVolunteer(volunteer = {}) {
     fullName: user.fullName,
     email: user.email,
     phone: user.phone,
+    profileImage: user.profileImage,
     address: user.address,
     city: volunteer.serviceLocation?.city || user.city,
     state: volunteer.serviceLocation?.state || user.state,

@@ -23,11 +23,23 @@ import {
   updateVolunteerProfile,
 } from '../services/volunteerService.js'
 import { mapRequest, mapVolunteer } from '../utils/apiMappers.js'
+import useNotificationData from '../hooks/useNotificationData.js'
 
 const VolunteerDemoContext = createContext(null)
 
 export function VolunteerDemoProvider({ children }) {
   const { role } = useDemoSession()
+  const {
+    notifications,
+    notificationPagination,
+    unreadNotificationCount,
+    notificationsLoading,
+    notificationsError,
+    refreshNotifications,
+    markNotificationRead,
+    markAllNotificationsRead,
+    deleteNotification,
+  } = useNotificationData(role === 'volunteer' ? role : null)
   const [profile, setProfile] = useState(null)
   const [applicationStatus, setApplicationStatus] = useState('not_submitted')
   const [applicationDetails, setApplicationDetails] = useState(null)
@@ -82,12 +94,13 @@ export function VolunteerDemoProvider({ children }) {
         completedTasks: dashboard.completedRequests,
         totalHours: null,
       })
+      await refreshNotifications()
     } catch (requestError) {
       setError(requestError.message)
     } finally {
       setLoading(false)
     }
-  }, [role])
+  }, [role, refreshNotifications])
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -163,10 +176,17 @@ export function VolunteerDemoProvider({ children }) {
       requests,
       availableRequests,
       myTasks,
-      notifications: [],
       activity: [],
       stats,
-      unreadNotificationCount: 0,
+      notifications,
+      notificationPagination,
+      unreadNotificationCount,
+      notificationsLoading,
+      notificationsError,
+      refreshNotifications,
+      markNotificationRead,
+      markAllNotificationsRead,
+      deleteNotification,
       loading,
       error,
       refresh,
@@ -192,6 +212,15 @@ export function VolunteerDemoProvider({ children }) {
       completeTask,
       releaseTask,
       updateProfile,
+      notifications,
+      notificationPagination,
+      unreadNotificationCount,
+      notificationsLoading,
+      notificationsError,
+      refreshNotifications,
+      markNotificationRead,
+      markAllNotificationsRead,
+      deleteNotification,
     ],
   )
 

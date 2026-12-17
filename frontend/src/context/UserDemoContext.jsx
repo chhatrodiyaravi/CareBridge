@@ -15,11 +15,23 @@ import {
 } from '../services/requestService.js'
 import { getUserDashboard, updateUserProfile } from '../services/userService.js'
 import { mapRequest, mapUser } from '../utils/apiMappers.js'
+import useNotificationData from '../hooks/useNotificationData.js'
 
 const UserDemoContext = createContext(null)
 
 export function UserDemoProvider({ children }) {
   const { role } = useDemoSession()
+  const {
+    notifications,
+    notificationPagination,
+    unreadNotificationCount,
+    notificationsLoading,
+    notificationsError,
+    refreshNotifications,
+    markNotificationRead,
+    markAllNotificationsRead,
+    deleteNotification,
+  } = useNotificationData(role === 'user' ? role : null)
   const [profile, setProfile] = useState(null)
   const [requests, setRequests] = useState([])
   const [stats, setStats] = useState({
@@ -55,12 +67,13 @@ export function UserDemoProvider({ children }) {
         cancelledRequests: counts.cancelled,
         rejectedRequests: counts.rejected,
       })
+      await refreshNotifications()
     } catch (requestError) {
       setError(requestError.message)
     } finally {
       setLoading(false)
     }
-  }, [role])
+  }, [role, refreshNotifications])
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -126,9 +139,16 @@ export function UserDemoProvider({ children }) {
     () => ({
       profile,
       requests,
-      notifications: [],
       stats,
-      unreadNotificationCount: 0,
+      notifications,
+      notificationPagination,
+      unreadNotificationCount,
+      notificationsLoading,
+      notificationsError,
+      refreshNotifications,
+      markNotificationRead,
+      markAllNotificationsRead,
+      deleteNotification,
       loading,
       error,
       refresh,
@@ -146,6 +166,15 @@ export function UserDemoProvider({ children }) {
       addRequest,
       cancelRequest,
       updateProfile,
+      notifications,
+      notificationPagination,
+      unreadNotificationCount,
+      notificationsLoading,
+      notificationsError,
+      refreshNotifications,
+      markNotificationRead,
+      markAllNotificationsRead,
+      deleteNotification,
     ],
   )
 

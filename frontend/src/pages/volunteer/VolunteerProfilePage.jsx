@@ -8,12 +8,17 @@ import {
 import { useVolunteerDemo } from '../../context/VolunteerDemoContext.jsx'
 import DashboardPageContent from '../../components/user-dashboard/DashboardPageContent.jsx'
 import ApiState from '../../components/common/ApiState.jsx'
-import Avatar from '../../components/ui/Avatar.jsx'
+import ProfileImageEditor from '../../components/common/ProfileImageEditor.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import Input from '../../components/ui/Input.jsx'
 import SectionHeading from '../../components/ui/SectionHeading.jsx'
 import Textarea from '../../components/ui/Textarea.jsx'
+import VolunteerReviews from '../../components/reviews/VolunteerReviews.jsx'
+import {
+  deleteProfileImage,
+  uploadProfileImage,
+} from '../../services/uploadService.js'
 
 const categories = [
   { value: 'grocery', label: 'Grocery Assistance' },
@@ -32,7 +37,7 @@ const days = [
 ]
 
 function VolunteerProfilePage() {
-  const { user } = useDemoSession()
+  const { user, refreshSession } = useDemoSession()
   const {
     profile,
     applicationStatus,
@@ -53,6 +58,18 @@ function VolunteerProfilePage() {
   })
   const [errors, setErrors] = useState({})
   const [isSaving, setIsSaving] = useState(false)
+
+  async function handleProfileImageUpload(file) {
+    await uploadProfileImage(file)
+    await refreshSession()
+    await refresh()
+  }
+
+  async function handleProfileImageDelete() {
+    await deleteProfileImage()
+    await refreshSession()
+    await refresh()
+  }
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -167,6 +184,14 @@ function VolunteerProfilePage() {
           title="Volunteer Application"
           description="Your application has been submitted."
         />
+        <Card className="flex items-center gap-4" padding="md">
+          <ProfileImageEditor
+            imageUrl={user?.profileImage?.url || ''}
+            name={user?.name || ''}
+            onDelete={handleProfileImageDelete}
+            onUpload={handleProfileImageUpload}
+          />
+        </Card>
         <Card padding="lg">
           <h2 className="font-semibold text-main-text">
             Awaiting administrator review
@@ -194,7 +219,14 @@ function VolunteerProfilePage() {
         }
       />
       <Card className="flex items-center gap-4" padding="md">
-        <Avatar name={user?.name || ''} size="xl" />
+        <ProfileImageEditor
+          imageUrl={
+            profile?.profileImage?.url || user?.profileImage?.url || ''
+          }
+          name={user?.name || ''}
+          onDelete={handleProfileImageDelete}
+          onUpload={handleProfileImageUpload}
+        />
         <div>
           <h2 className="font-semibold text-main-text">{user?.name}</h2>
           <p className="text-sm text-secondary-text">{user?.email}</p>
@@ -204,6 +236,7 @@ function VolunteerProfilePage() {
           </p>
         </div>
       </Card>
+      {profile && <VolunteerReviews volunteerId={profile.userId} />}
       <Card as="form" noValidate onSubmit={handleSubmit}>
         {applicationStatus === 'rejected' && applicationDetails?.rejectionReason && (
           <p className="mb-5 rounded-control border border-border bg-background p-3 text-sm text-secondary-text">

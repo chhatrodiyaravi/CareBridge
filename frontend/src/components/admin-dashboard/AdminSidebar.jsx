@@ -1,5 +1,6 @@
 import {
   Activity,
+  Bell,
   ClipboardList,
   FileWarning,
   LayoutDashboard,
@@ -8,6 +9,7 @@ import {
   Users,
   UserRoundCog,
   BriefcaseBusiness,
+  Star,
 } from 'lucide-react'
 import DashboardSidebar from '../layout/DashboardSidebar.jsx'
 import Button from '../ui/Button.jsx'
@@ -31,6 +33,8 @@ const navigationItems = [
     label: 'Manage Services',
     icon: BriefcaseBusiness,
   },
+  { to: '/admin/reviews', label: 'Reviews', icon: Star },
+  { to: '/admin/notifications', label: 'Notifications', icon: Bell },
   {
     to: '/admin/reports',
     label: 'Reports & Issues',

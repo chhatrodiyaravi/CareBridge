@@ -4,6 +4,10 @@ import Service from '../models/Service.js'
 import ServiceRequest from '../models/ServiceRequest.js'
 import User from '../models/User.js'
 import { getRequestStatusCounts } from '../services/requestStats.js'
+import {
+  createNotification,
+  notifyActiveAdmins,
+} from '../services/notificationService.js'
 
 const userFields = '_id name email phone profileImage role accountStatus'
 const serviceFields = '_id title slug category shortDescription description image status'
@@ -180,6 +184,13 @@ export async function createRequest(req, res, next) {
       status: 'pending',
       assignedVolunteer: null,
     })
+    await notifyActiveAdmins({
+      type: 'request_created',
+      title: 'New service request',
+      message: 'A new service request is waiting for review.',
+      relatedRequest: request._id,
+      eventKey: `request-created:${request._id}`,
+    })
     const populated = await populateRequest(
       ServiceRequest.findById(request._id),
     ).lean()
@@ -288,10 +299,29 @@ export async function cancelRequest(req, res, next) {
           assignedVolunteer: null,
         },
       },
-      { new: true, runValidators: true },
+      { new: false, runValidators: true },
     )
     if (!request) {
       return invalidTransition(res)
+    }
+
+    await createNotification({
+      recipient: request.user,
+      type: 'request_cancelled',
+      title: 'Service request cancelled',
+      message: 'Your service request has been cancelled.',
+      relatedRequest: request._id,
+      eventKey: `request-cancelled:${request._id}`,
+    })
+    if (request.assignedVolunteer) {
+      await createNotification({
+        recipient: request.assignedVolunteer,
+        type: 'request_cancelled',
+        title: 'Assigned request cancelled',
+        message: 'A service request assigned to you has been cancelled.',
+        relatedRequest: request._id,
+        eventKey: `request-cancelled:${request._id}`,
+      })
     }
 
     const populated = await populateRequest(
@@ -397,6 +427,15 @@ export async function acceptRequest(req, res, next) {
       )
     }
 
+    await createNotification({
+      recipient: request.user,
+      type: 'request_accepted',
+      title: 'Your request was accepted',
+      message: 'A volunteer has accepted your service request.',
+      relatedRequest: request._id,
+      eventKey: `request-accepted:${request._id}:${now.toISOString()}`,
+    })
+
     const populated = await populateRequest(
       ServiceRequest.findById(request._id),
     ).lean()
@@ -468,6 +507,25 @@ async function updateAssignedStatus(
       })
       return exists ? invalidTransition(res) : requestNotFound(res)
     }
+
+    const notificationType =
+      toStatus === 'in_progress' ? 'request_started' : 'request_completed'
+    const notificationTitle =
+      toStatus === 'in_progress'
+        ? 'Assistance has started'
+        : 'Your request was completed'
+    const notificationMessage =
+      toStatus === 'in_progress'
+        ? 'The volunteer has started helping with your service request.'
+        : 'The volunteer marked your service request as completed.'
+    await createNotification({
+      recipient: request.user,
+      type: notificationType,
+      title: notificationTitle,
+      message: notificationMessage,
+      relatedRequest: request._id,
+      eventKey: `${notificationType}:${request._id}`,
+    })
 
     const populated = await populateRequest(
       ServiceRequest.findById(request._id),
@@ -541,6 +599,15 @@ export async function releaseRequest(req, res, next) {
       })
       return exists ? invalidTransition(res) : requestNotFound(res)
     }
+
+    await createNotification({
+      recipient: request.user,
+      type: 'request_released',
+      title: 'Request available again',
+      message: 'A volunteer released your request, which is available again.',
+      relatedRequest: request._id,
+      eventKey: `request-released:${request._id}:${now.toISOString()}`,
+    })
 
     const populated = await populateRequest(
       ServiceRequest.findById(request._id),
@@ -663,11 +730,30 @@ export async function adminCancelRequest(req, res, next) {
           assignedVolunteer: null,
         },
       },
-      { new: true, runValidators: true },
+      { new: false, runValidators: true },
     )
     if (!request) {
       const exists = await ServiceRequest.exists({ _id: req.params.id })
       return exists ? invalidTransition(res) : requestNotFound(res)
+    }
+
+    await createNotification({
+      recipient: request.user,
+      type: 'request_cancelled',
+      title: 'Service request cancelled',
+      message: 'An administrator cancelled your service request.',
+      relatedRequest: request._id,
+      eventKey: `admin-request-cancelled:${request._id}`,
+    })
+    if (request.assignedVolunteer) {
+      await createNotification({
+        recipient: request.assignedVolunteer,
+        type: 'request_cancelled',
+        title: 'Assigned request cancelled',
+        message: 'An administrator cancelled a request assigned to you.',
+        relatedRequest: request._id,
+        eventKey: `admin-request-cancelled:${request._id}`,
+      })
     }
 
     const populated = await populateRequest(
@@ -705,6 +791,15 @@ export async function adminRejectRequest(req, res, next) {
       const exists = await ServiceRequest.exists({ _id: req.params.id })
       return exists ? invalidTransition(res) : requestNotFound(res)
     }
+
+    await createNotification({
+      recipient: request.user,
+      type: 'request_rejected',
+      title: 'Service request not accepted',
+      message: 'An administrator rejected your service request.',
+      relatedRequest: request._id,
+      eventKey: `request-rejected:${request._id}`,
+    })
 
     const populated = await populateRequest(
       ServiceRequest.findById(request._id),

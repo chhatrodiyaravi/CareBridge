@@ -25,7 +25,7 @@ function VolunteerNotificationCard({ notification, onMarkRead }) {
     <Card
       as="article"
       className={`flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between ${
-        notification.read ? '' : 'border-primary/30'
+        notification.isRead ? '' : 'border-primary/30'
       }`}
       padding="md"
     >
@@ -38,8 +38,8 @@ function VolunteerNotificationCard({ notification, onMarkRead }) {
             <h2 className="font-semibold text-main-text">
               {notification.title}
             </h2>
-            <Badge variant={notification.read ? 'neutral' : 'primary'}>
-              {notification.read ? 'Read' : 'Unread'}
+            <Badge variant={notification.isRead ? 'neutral' : 'primary'}>
+              {notification.isRead ? 'Read' : 'Unread'}
             </Badge>
           </div>
           <p className="mt-1 text-sm leading-6 text-secondary-text">
@@ -50,7 +50,7 @@ function VolunteerNotificationCard({ notification, onMarkRead }) {
           </p>
         </div>
       </div>
-      {!notification.read && (
+      {!notification.isRead && (
         <Button
           className="w-full shrink-0 sm:w-auto"
           onClick={() => onMarkRead(notification.id)}

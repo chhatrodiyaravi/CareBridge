@@ -20,6 +20,10 @@ import {
   listAdminRequests,
 } from '../controllers/requestController.js'
 import { getCurrentUser } from '../controllers/authController.js'
+import {
+  listAdminReviews,
+  moderateReview,
+} from '../controllers/reviewController.js'
 import { authenticate } from '../middleware/authMiddleware.js'
 import { authorizeRoles } from '../middleware/roleMiddleware.js'
 import { validateRequest } from '../middleware/validateRequest.js'
@@ -31,6 +35,10 @@ import {
   userStatusValidators,
   volunteerIdValidators,
 } from '../validators/adminValidators.js'
+import {
+  adminReviewListValidators,
+  reviewModerationValidators,
+} from '../validators/reviewValidators.js'
 import {
   adminServiceListValidators,
   serviceIdValidators,
@@ -48,6 +56,18 @@ router.use(authenticate, authorizeRoles('admin'))
 
 router.get('/me', getCurrentUser)
 router.get('/dashboard', getAdminRequestDashboard)
+router.get(
+  '/reviews',
+  adminReviewListValidators,
+  validateRequest,
+  listAdminReviews,
+)
+router.patch(
+  '/reviews/:id/moderation',
+  reviewModerationValidators,
+  validateRequest,
+  moderateReview,
+)
 router.get(
   '/requests',
   adminRequestListValidators,
