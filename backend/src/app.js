@@ -3,6 +3,9 @@ import cookieParser from 'cookie-parser'
 import express from 'express'
 import { rateLimit } from 'express-rate-limit'
 import helmet from 'helmet'
+import { validateAuthConfig } from './config/auth.js'
+import { validateProductionConfig } from './config/deployment.js'
+import { connectToDatabase } from './config/db.js'
 import adminRoutes from './routes/adminRoutes.js'
 import authRoutes from './routes/authRoutes.js'
 import healthRoutes from './routes/healthRoutes.js'
@@ -15,6 +18,9 @@ import serviceRoutes from './routes/serviceRoutes.js'
 import requestRoutes from './routes/requestRoutes.js'
 import notificationRoutes from './routes/notificationRoutes.js'
 import reviewRoutes from './routes/reviewRoutes.js'
+
+validateAuthConfig()
+validateProductionConfig()
 
 const app = express()
 const frontendOrigin = new URL(
@@ -44,6 +50,10 @@ app.use(
 )
 
 app.use('/api', healthRoutes)
+app.use('/api', async (_req, _res, next) => {
+  await connectToDatabase()
+  return next()
+})
 app.use('/api/auth', authRoutes)
 app.use('/api/admin', adminRoutes)
 app.use('/api/users', userRoutes)

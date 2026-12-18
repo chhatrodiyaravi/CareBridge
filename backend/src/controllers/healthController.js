@@ -1,6 +1,20 @@
 import mongoose from 'mongoose'
+import { connectToDatabase } from '../config/db.js'
 
-export function getHealth(_req, res) {
+export async function getHealth(_req, res) {
+  try {
+    await connectToDatabase()
+  } catch {
+    return res.status(503).json({
+      success: false,
+      message: 'Database connection is unavailable.',
+      data: {
+        status: 'error',
+        database: 'disconnected',
+      },
+    })
+  }
+
   const databaseConnected = mongoose.connection.readyState === 1
 
   return res.status(databaseConnected ? 200 : 503).json({
