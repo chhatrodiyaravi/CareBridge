@@ -43,5 +43,14 @@ export function getJwtSecret() {
 
 export function validateAuthConfig() {
   getJwtSecret()
-  getAuthCookieOptions()
+  const cookieOptions = getAuthCookieOptions()
+
+  if (
+    process.env.NODE_ENV === 'production' &&
+    (!cookieOptions.secure || cookieOptions.sameSite !== 'none')
+  ) {
+    throw new Error(
+      'Production auth cookies require AUTH_COOKIE_SECURE=true and AUTH_COOKIE_SAME_SITE=none.',
+    )
+  }
 }

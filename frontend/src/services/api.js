@@ -1,6 +1,12 @@
-const apiBaseUrl = (
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
-).replace(/\/+$/, '')
+const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim()
+
+const apiBaseUrl = configuredApiBaseUrl
+  ? configuredApiBaseUrl.replace(/\/+$/, '')
+  : import.meta.env.DEV
+    ? 'http://localhost:5000/api'
+    : (() => {
+        throw new Error('VITE_API_BASE_URL must be configured for production.')
+      })()
 
 export class ApiError extends Error {
   constructor(message, status = 0) {
